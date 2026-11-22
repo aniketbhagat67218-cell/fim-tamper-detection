@@ -289,6 +289,11 @@ class FileIntegrityMonitor:
         # 7. Update status in DB
         self.db.update_file_status(file_id, "MODIFIED")
 
+        # Duplicate suppression: check if this exact modified hash was already logged
+        dup = self.db.check_duplicate_tamper(file_id, hash_res.sha256)
+        if dup:
+            return
+
         # 8. Log forensic event
         heuristics_data = [
             {
@@ -366,6 +371,19 @@ class FileIntegrityMonitor:
             return {"status": "CLEAN", "message": "File integrity intact. Dual hashes match baseline."}
         else:
             self.db.update_file_status(file_id, "MODIFIED")
+
+            # Duplicate suppression
+            dup = self.db.check_duplicate_tamper(file_id, res.sha256)
+            if dup:
+                return {
+                    "status": "MODIFIED",
+                    "risk_level": dup.get("risk_level", "LOW"),
+                    "risk_score": dup.get("risk_score", 15),
+                    "event_id": dup.get("id"),
+                    "duplicate_suppressed": True,
+                    "message": f"Tampered! Hashes do not match baseline ({dup.get('risk_level', 'LOW')} Risk - Incident #{dup.get('id')})."
+                }
+
             # Run comparison and risk analysis
             comp = compare_file_with_baseline(
                 file_id=file_id,

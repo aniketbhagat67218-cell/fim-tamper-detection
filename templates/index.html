@@ -469,20 +469,25 @@
             letter-spacing: 0.6px;
             white-space: nowrap;
         }
-        .badge-clean, .badge-low {
-            background: var(--emerald-bg);
-            color: #34D399;
+        .badge-clean, .badge-unchanged, .badge-verified {
+            background: rgba(16, 185, 129, 0.12);
+            color: #10B981;
             border: 1px solid rgba(16, 185, 129, 0.3);
         }
         .badge-modified, .badge-high {
-            background: var(--crimson-bg);
-            color: #F87171;
+            background: rgba(239, 68, 68, 0.12);
+            color: #EF4444;
             border: 1px solid rgba(239, 68, 68, 0.3);
         }
         .badge-missing, .badge-medium {
-            background: var(--amber-bg);
-            color: #FBBF24;
+            background: rgba(245, 158, 11, 0.12);
+            color: #F59E0B;
             border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+        .badge-low {
+            background: rgba(148, 163, 184, 0.12);
+            color: #94A3B8;
+            border: 1px solid rgba(148, 163, 184, 0.25);
         }
         .badge-demo {
             background: var(--purple-bg);
@@ -767,15 +772,93 @@
         @media (max-width: 1200px) {
             .stats-grid { grid-template-columns: repeat(2, 1fr); }
         }
-        @media (max-width: 900px) {
-            aside { width: 220px; }
-            main { margin-left: 220px; padding: 22px; }
+        /* Mobile Menu Button */
+        .mobile-menu-toggle {
+            display: none;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-main);
+            padding: 8px 10px;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            transition: all 0.2s ease;
         }
-        @media (max-width: 768px) {
-            aside { display: none; }
-            main { margin-left: 0; padding: 18px; }
-            .stats-grid { grid-template-columns: 1fr; }
-            h1 { font-size: 20px; }
+        .mobile-menu-toggle:hover {
+            background: rgba(0, 240, 255, 0.08);
+            border-color: var(--cyan);
+            color: var(--cyan);
+        }
+
+        /* Sidebar backdrop for mobile */
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            z-index: 999;
+        }
+        .sidebar-backdrop.active {
+            display: block;
+        }
+
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        @media (max-width: 1200px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 900px) {
+            .mobile-menu-toggle {
+                display: flex;
+            }
+            aside {
+                position: fixed;
+                top: 0;
+                left: -280px;
+                width: 260px;
+                height: 100vh;
+                z-index: 1000;
+                transition: left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+                box-shadow: none;
+            }
+            aside.mobile-open {
+                left: 0;
+                box-shadow: 15px 0 40px rgba(0,0,0,0.7);
+            }
+            main {
+                margin-left: 0 !important;
+                padding: 16px !important;
+                width: 100% !important;
+            }
+            .header-hero {
+                gap: 10px;
+            }
+            h1 {
+                font-size: 19px !important;
+            }
+        }
+        @media (max-width: 600px) {
+            .stats-grid {
+                grid-template-columns: 1fr !important;
+            }
+            .header-actions-group {
+                gap: 8px;
+            }
+            .btn {
+                padding: 8px 12px;
+                font-size: 12px;
+            }
+            .cloud-mode-pill {
+                padding: 4px 8px;
+                font-size: 11px;
+            }
         }
     
         /* === SOC CYBERSECURITY DESIGN EXTENSIONS === */
@@ -990,6 +1073,9 @@
         <button onclick="exitDemo()" style="margin-left: 20px; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.3); color: #fff; padding: 3px 12px; border-radius: 4px; cursor: pointer; font-weight: 700; font-size: 13px;">Exit Demo</button>
     </div>
 
+    <!-- MOBILE SIDEBAR BACKDROP -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
+
     <!-- SIDEBAR -->
     <aside>
         <div class="brand">
@@ -1070,6 +1156,9 @@
     <main>
         <header>
             <div class="header-hero">
+                <button class="mobile-menu-toggle" id="mobile-menu-btn" onclick="toggleMobileSidebar()" aria-label="Toggle Navigation">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                </button>
                 <div class="header-hero-icon">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--cyan)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><rect width="8" height="6" x="8" y="11" rx="1"/><path d="M10 11V9a2 2 0 1 1 4 0v2"/></svg>
                 </div>
@@ -1095,7 +1184,7 @@
 
         <div id="tab-dashboard" class="tab-pane active">
 
-        <!-- 4 STAT CARDS ROW (WITH SPARKLINES - MATCHING REFERENCE IMAGE) -->
+        <!-- 4 STAT CARDS ROW (AUTHENTIC METRICS) -->
         <div class="stats-grid">
             <div class="stat-card stat-card-cyan">
                 <div class="stat-card-header">
@@ -1105,20 +1194,9 @@
                     </div>
                 </div>
                 <div class="stat-value" id="stat-total" style="color:var(--cyan)">0</div>
-                <div class="stat-trend cyan">
-                    <span>↑ +0 today</span>
+                <div class="stat-trend cyan" id="stat-sub-total">
+                    <span>Cryptographic Vault Registered</span>
                 </div>
-                <!-- Subtle Sparkline Chart -->
-                <svg class="stat-sparkline" viewBox="0 0 100 40" preserveAspectRatio="none">
-                    <defs>
-                        <linearGradient id="grad-cyan" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#00F0FF" stop-opacity="0.35"/>
-                            <stop offset="100%" stop-color="#00F0FF" stop-opacity="0.0"/>
-                        </linearGradient>
-                    </defs>
-                    <path d="M0 35 Q 25 32, 45 22 T 80 15 T 100 8 L 100 40 L 0 40 Z" fill="url(#grad-cyan)"/>
-                    <path d="M0 35 Q 25 32, 45 22 T 80 15 T 100 8" fill="none" stroke="#00F0FF" stroke-width="2"/>
-                </svg>
             </div>
 
             <div class="stat-card stat-card-emerald">
@@ -1129,20 +1207,9 @@
                     </div>
                 </div>
                 <div class="stat-value" id="stat-clean" style="color:var(--emerald)">0</div>
-                <div class="stat-trend emerald">
-                    <span>↑ 100% verified</span>
+                <div class="stat-trend emerald" id="stat-sub-clean">
+                    <span>100% Hash Baseline Intact</span>
                 </div>
-                <!-- Subtle Sparkline Chart -->
-                <svg class="stat-sparkline" viewBox="0 0 100 40" preserveAspectRatio="none">
-                    <defs>
-                        <linearGradient id="grad-emerald" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#10B981" stop-opacity="0.35"/>
-                            <stop offset="100%" stop-color="#10B981" stop-opacity="0.0"/>
-                        </linearGradient>
-                    </defs>
-                    <path d="M0 32 Q 30 35, 55 20 T 85 10 T 100 6 L 100 40 L 0 40 Z" fill="url(#grad-emerald)"/>
-                    <path d="M0 32 Q 30 35, 55 20 T 85 10 T 100 6" fill="none" stroke="#10B981" stroke-width="2"/>
-                </svg>
             </div>
 
             <div class="stat-card stat-card-crimson">
@@ -1153,20 +1220,9 @@
                     </div>
                 </div>
                 <div class="stat-value" id="stat-alerts" style="color:var(--crimson)">0</div>
-                <div class="stat-trend crimson">
-                    <span>↑ +1 today</span>
+                <div class="stat-trend crimson" id="stat-sub-alerts">
+                    <span>Integrity Violations Logged</span>
                 </div>
-                <!-- Subtle Sparkline Chart -->
-                <svg class="stat-sparkline" viewBox="0 0 100 40" preserveAspectRatio="none">
-                    <defs>
-                        <linearGradient id="grad-crimson" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#EF4444" stop-opacity="0.35"/>
-                            <stop offset="100%" stop-color="#EF4444" stop-opacity="0.0"/>
-                        </linearGradient>
-                    </defs>
-                    <path d="M0 38 Q 20 28, 40 32 T 70 18 T 100 12 L 100 40 L 0 40 Z" fill="url(#grad-crimson)"/>
-                    <path d="M0 38 Q 20 28, 40 32 T 70 18 T 100 12" fill="none" stroke="#EF4444" stroke-width="2"/>
-                </svg>
             </div>
 
             <div class="stat-card stat-card-blue">
@@ -1176,27 +1232,14 @@
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
                     </div>
                 </div>
-                <div class="stat-value" id="stat-watchdog" style="color:var(--blue);font-size:26px">CLOUD</div>
-                <div class="stat-trend emerald">
-                    <span style="color:var(--emerald)">● Online</span>
+                <div class="stat-value" id="stat-watchdog" style="color:var(--blue);font-size:24px">CLOUD</div>
+                <div class="stat-trend blue" id="stat-sub-watchdog">
+                    <span>SHA-256 Cloud Vault Active</span>
                 </div>
-                <!-- Subtle Sparkline Chart -->
-                <svg class="stat-sparkline" viewBox="0 0 100 40" preserveAspectRatio="none">
-                    <defs>
-                        <linearGradient id="grad-blue" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.35"/>
-                            <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0.0"/>
-                        </linearGradient>
-                    </defs>
-                    <path d="M0 34 Q 30 20, 50 30 T 80 14 T 100 8 L 100 40 L 0 40 Z" fill="url(#grad-blue)"/>
-                    <path d="M0 34 Q 30 20, 50 30 T 80 14 T 100 8" fill="none" stroke="#8B5CF6" stroke-width="2"/>
-                </svg>
             </div>
         </div>
 
-        
-
-        <!-- LIVE FORENSIC ACTIVITY FEED TABLE (MATCHING REFERENCE IMAGE) -->
+        <!-- LIVE FORENSIC ACTIVITY FEED TABLE -->
         <div class="card">
             <div class="card-header">
                 <div class="card-title">
@@ -1204,28 +1247,30 @@
                     <span>Live Forensic Activity Feed</span>
                 </div>
                 <div style="display:flex;align-items:center;gap:12px">
-                    <span style="font-size:12px;color:var(--emerald);font-weight:600">● Live</span>
+                    <span style="font-size:12px;color:var(--emerald);font-weight:600">● Live Feed</span>
                     <button class="btn btn-outline btn-sm" onclick="showTab('audit')" style="font-size:12px;padding:4px 12px;display:flex;align-items:center;gap:6px">
-                        <span>View All</span>
+                        <span>View Audit History</span>
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
                     </button>
                 </div>
             </div>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Time</th>
-                        <th>File</th>
-                        <th>Event</th>
-                        <th>Result</th>
-                        <th>Risk Level</th>
-                        <th>Details</th>
-                    </tr>
-                </thead>
-                <tbody id="events-tbody">
-                    <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px">Loading events...</td></tr>
-                </tbody>
-            </table>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>File Asset</th>
+                            <th>Event Type</th>
+                            <th>Risk Assessment</th>
+                            <th>Delta / Evidence</th>
+                            <th>Forensic Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="events-tbody">
+                        <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px">Loading events...</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 
@@ -1316,25 +1361,29 @@
                         <div class="card-title">Monitored Assets Inventory</div>
                         <div class="card-sub">All files registered in the cryptographic baseline vault</div>
                     </div>
-                    <div style="display:flex;gap:10px;">
-                        <button class="btn btn-outline" onclick="loadFiles()">↻ Refresh</button>
+                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                        <input type="text" id="assets-search-input" oninput="filterAssetsTable()" placeholder="Quick filter assets..." style="background:var(--bg-input);color:var(--text-main);border:1px solid var(--border);border-radius:8px;padding:7px 14px;font-size:13px;min-width:200px;">
+                        <button class="btn btn-outline btn-sm" onclick="loadFiles()">↻ Refresh</button>
                     </div>
                 </div>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>File Name</th>
-                            <th>Source / Path</th>
-                            <th>Status</th>
-                            <th>Size</th>
-                            <th>Baseline SHA-256</th>
-                            <th>Added</th>
-                        </tr>
-                    </thead>
-                    <tbody id="files-tbody">
-                        <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px">Loading assets...</td></tr>
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>File Name</th>
+                                <th>Source / Path</th>
+                                <th>Status</th>
+                                <th>Size</th>
+                                <th>Baseline SHA-256</th>
+                                <th>Added</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="files-tbody">
+                            <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:30px">Loading assets...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
 
@@ -1350,7 +1399,7 @@
                         <button class="btn btn-primary" id="btn-ai-triage" onclick="runAiTriage()">✨ Generate AI Threat Advisory</button>
                     </div>
                 </div>
-                <div style="display:grid;grid-template-columns:2fr 1fr;gap:20px;">
+                <div class="diff-grid" style="display:grid;grid-template-columns:2fr 1fr;gap:20px;">
                     <div>
                         <div style="font-size:11px;font-weight:700;color:var(--cyan);margin-bottom:8px;letter-spacing:1px;">UNIFIED LINE DIFF (BASELINE VS CURRENT)</div>
                         <div class="diff-box" id="diff-content-box">Select an asset or incident from Dashboard or Audit History to view granular diff.</div>
@@ -1377,24 +1426,39 @@
                         <div class="card-title">Forensic Audit Event History</div>
                         <div class="card-sub">Complete chronological tamper event log</div>
                     </div>
-                    <button class="btn btn-outline" onclick="loadEvents()">↻ Refresh</button>
+                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                        <select id="audit-risk-filter" onchange="loadEvents(true)" style="background:var(--bg-input);color:var(--text-main);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:13px;cursor:pointer;">
+                            <option value="ALL">All Risk Levels</option>
+                            <option value="HIGH">High Risk Only</option>
+                            <option value="MEDIUM">Medium Risk</option>
+                            <option value="LOW">Low Risk</option>
+                        </select>
+                        <input type="text" id="audit-search-input" oninput="loadEvents(true)" placeholder="Search file, heuristics..." style="background:var(--bg-input);color:var(--text-main);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:13px;min-width:180px;">
+                        <button class="btn btn-outline btn-sm" onclick="exportAuditCsv()" style="display:flex;align-items:center;gap:6px">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            <span>Export CSV</span>
+                        </button>
+                        <button class="btn btn-outline btn-sm" onclick="loadEvents(true)">↻ Refresh</button>
+                    </div>
                 </div>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Timestamp</th>
-                            <th>Asset</th>
-                            <th>Event</th>
-                            <th>Risk</th>
-                            <th>Delta</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="audit-tbody">
-                        <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:30px">Loading audit history...</td></tr>
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Timestamp</th>
+                                <th>Asset</th>
+                                <th>Event Type</th>
+                                <th>Risk Assessment</th>
+                                <th>Delta / Summary</th>
+                                <th>Forensic Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="audit-tbody">
+                            <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:30px">Loading audit history...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
 
@@ -1410,7 +1474,7 @@
                         <select id="ai-asset-select" onchange="runStandaloneAiTriage()" style="background:var(--bg-card);color:var(--text-main);border:1px solid var(--border);border-radius:8px;padding:8px 14px;font-size:13px;min-width:260px;cursor:pointer;">
                             <option value="">-- Choose Asset to Triage --</option>
                         </select>
-                        <button class="btn btn-primary" id="btn-run-standalone-ai" onclick="runStandaloneAiTriage()">? Run AI Threat Advisory</button>
+                        <button class="btn btn-primary" id="btn-run-standalone-ai" onclick="runStandaloneAiTriage()">✨ Run AI Threat Advisory</button>
                     </div>
                 </div>
                 <p style="color:var(--text-muted);font-size:14px;margin-bottom:20px;">
@@ -1432,21 +1496,23 @@
                     </div>
                     <button class="btn btn-outline" onclick="loadReports()">↻ Refresh</button>
                 </div>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Incident #</th>
-                            <th>Asset</th>
-                            <th>Risk</th>
-                            <th>Timestamp</th>
-                            <th>Summary</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody id="reports-tbody">
-                        <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px">Loading reports...</td></tr>
-                    </tbody>
-                </table>
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Incident #</th>
+                                <th>Asset</th>
+                                <th>Risk</th>
+                                <th>Timestamp</th>
+                                <th>Summary</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reports-tbody">
+                            <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px">Loading reports...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
 
@@ -1692,9 +1758,28 @@
     let demoActive = false;
 
     // ═══════════════════════════════════════════════════════
+    //  MOBILE SIDEBAR NAVIGATION
+    // ═══════════════════════════════════════════════════════
+    function toggleMobileSidebar(forceState) {
+        const aside = document.querySelector('aside');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        if (!aside) return;
+        const isOpen = aside.classList.contains('mobile-open');
+        const shouldOpen = forceState !== undefined ? forceState : !isOpen;
+        if (shouldOpen) {
+            aside.classList.add('mobile-open');
+            if (backdrop) backdrop.classList.add('active');
+        } else {
+            aside.classList.remove('mobile-open');
+            if (backdrop) backdrop.classList.remove('active');
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════
     //  TAB NAVIGATION
     // ═══════════════════════════════════════════════════════
     function showTab(tabName, btn) {
+        toggleMobileSidebar(false);
         document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
         document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
         document.getElementById('tab-' + tabName).classList.add('active');
@@ -1827,9 +1912,22 @@
             const res = await fetch('/api/stats');
             const d = await res.json();
             updateSystemOverview(d);
-            document.getElementById('stat-total').textContent = d.total_files;
-            document.getElementById('stat-clean').textContent = d.clean_files;
-            document.getElementById('stat-alerts').textContent = (d.modified_files || 0) + (d.missing_files || 0);
+
+            document.getElementById('stat-total').textContent = d.total_files || 0;
+            const subTot = document.getElementById('stat-sub-total');
+            if (subTot) subTot.innerHTML = `<span>${d.total_files || 0} Assets Registered</span>`;
+
+            document.getElementById('stat-clean').textContent = d.clean_files || 0;
+            const subCln = document.getElementById('stat-sub-clean');
+            if (subCln) {
+                const cleanPct = d.total_files > 0 ? Math.round((d.clean_files / d.total_files) * 100) : 100;
+                subCln.innerHTML = `<span>${cleanPct}% Baseline Verified</span>`;
+            }
+
+            const alertCount = (d.modified_files || 0) + (d.missing_files || 0);
+            document.getElementById('stat-alerts').textContent = alertCount;
+            const subAlt = document.getElementById('stat-sub-alerts');
+            if (subAlt) subAlt.innerHTML = `<span>${alertCount} Incident(s) Logged</span>`;
 
             const dbBadge = document.getElementById('badge-db-engine');
             if (dbBadge && d.is_postgres) {
@@ -1839,23 +1937,33 @@
                 dbBadge.style.background = 'rgba(62,207,142,0.15)';
             }
             const wd = document.getElementById('stat-watchdog');
+            const subWd = document.getElementById('stat-sub-watchdog');
             const btn = document.getElementById('btn-toggle-monitor');
             if (d.serverless) {
                 wd.textContent = 'CLOUD';
                 wd.style.color = 'var(--blue)';
-                btn.textContent = '☁ Cloud Mode';
-                btn.className = 'btn btn-outline';
-                btn.title = 'Real-time monitoring runs locally. Use Upload & Verify for cloud integrity checks.';
+                if (subWd) subWd.innerHTML = '<span>Serverless Cloud Vault</span>';
+                if (btn) {
+                    btn.textContent = '☁ Cloud Mode';
+                    btn.className = 'btn btn-outline';
+                    btn.title = 'Real-time monitoring runs locally. Use Upload & Verify for cloud integrity checks.';
+                }
             } else if (d.monitor_running) {
                 wd.textContent = 'ACTIVE';
                 wd.style.color = 'var(--emerald)';
-                btn.textContent = '⏹ Stop Monitor';
-                btn.className = 'btn btn-danger';
+                if (subWd) subWd.innerHTML = '<span style="color:var(--emerald)">● Daemon Polling (2s)</span>';
+                if (btn) {
+                    btn.textContent = '⏹ Stop Monitor';
+                    btn.className = 'btn btn-danger';
+                }
             } else {
                 wd.textContent = 'IDLE';
                 wd.style.color = 'var(--text-muted)';
-                btn.textContent = '▶ Start Monitor';
-                btn.className = 'btn btn-outline';
+                if (subWd) subWd.innerHTML = '<span>Daemon Paused</span>';
+                if (btn) {
+                    btn.textContent = '▶ Start Monitor';
+                    btn.className = 'btn btn-outline';
+                }
             }
         } catch(e) { console.error('Stats:', e); }
     }
@@ -1865,12 +1973,19 @@
     // ═══════════════════════════════════════════════════════
     async function loadEvents(forAudit = false) {
         try {
-            const res = await fetch('/api/events');
+            let url = '/api/events';
+            if (forAudit) {
+                const risk = document.getElementById('audit-risk-filter')?.value || 'ALL';
+                const search = document.getElementById('audit-search-input')?.value || '';
+                url += `?risk=${encodeURIComponent(risk)}&search=${encodeURIComponent(search)}`;
+            }
+            const res = await fetch(url);
             const data = await res.json();
 
             const tbodyId = forAudit ? 'audit-tbody' : 'events-tbody';
             const cols    = forAudit ? 7 : 6;
             const tbody = document.getElementById(tbodyId);
+            if (!tbody) return;
 
             if (!data || data.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="${cols}" style="text-align:center;color:var(--text-muted);padding:30px">No tampering events recorded yet. Establish a baseline and verify a file.</td></tr>`;
@@ -1881,7 +1996,8 @@
                 const fname = ev.file_path ? ev.file_path.split(/[/\\]/).pop() : '—';
                 const isDemo = ev.file_path && ev.file_path.startsWith('[demo]');
                 const demoBadge = isDemo ? '<span class="badge badge-demo" style="margin-left:6px">DEMO</span>' : '';
-                const riskClass = `badge-${(ev.risk_level||'low').toLowerCase()}`;
+                const riskLevel = (ev.risk_level || 'LOW').toUpperCase();
+                const riskClass = riskLevel === 'HIGH' ? 'badge-high' : (riskLevel === 'MEDIUM' ? 'badge-medium' : 'badge-low');
 
                 const auditId = forAudit ? `<td class="mono" style="font-weight:700;color:var(--cyan)">#${ev.id}</td>` : '';
                 const formattedTime = (ev.timestamp||'').substring(0,19).replace('T', ' ');
@@ -1895,8 +2011,8 @@
                         <span class="mono" title="${ev.file_path||''}" style="font-size:11px;color:var(--text-muted);display:block;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${ev.file_path||''}</span>
                     </td>
                     <td><span class="badge ${ev.event_type === 'MODIFIED' ? 'badge-modified' : 'badge-clean'}">${ev.event_type||'MODIFIED'}</span></td>
-                    <td><span class="badge ${riskClass}">${ev.risk_level} (${ev.risk_score}/100)</span></td>
-                    <td style="font-size:13px;white-space:nowrap">${ev.diff_summary || '?'}</td>
+                    <td><span class="badge ${riskClass}">${riskLevel} (${ev.risk_score || 0}/100)</span></td>
+                    <td style="font-size:13px;white-space:nowrap;color:var(--text-main)">${ev.diff_summary || 'No line diff'}</td>
                     <td style="white-space:nowrap">
                         ${ev.file_id ? `<button class="btn btn-outline btn-sm" style="padding:5px 12px;font-size:12px;margin-right:4px;display:inline-flex;align-items:center;gap:5px;border-color:rgba(0,240,255,0.3);color:var(--cyan)" onclick="inspectDiff(${ev.file_id}, ${ev.id})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> Inspect Diff</button>` : ''}
                         <button class="btn btn-primary btn-sm" style="padding:5px 10px;font-size:12px" onclick="viewReport(${ev.id})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:3px"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg> Report</button>
@@ -1904,6 +2020,38 @@
                 </tr>`;
             }).join('');
         } catch(e) { console.error('Events:', e); }
+    }
+
+    async function exportAuditCsv() {
+        try {
+            const res = await fetch('/api/events');
+            const data = await res.json();
+            if (!data || data.length === 0) {
+                showToast('Export Notice', 'No audit events available to export.', 'warning');
+                return;
+            }
+            const headers = ["Event_ID", "Timestamp", "Asset_Path", "Event_Type", "Risk_Level", "Risk_Score", "Diff_Delta"];
+            const rows = data.map(e => [
+                e.id,
+                `"${(e.timestamp||'').replace('T',' ')}"`,
+                `"${(e.file_path||'').replace(/"/g, '""')}"`,
+                `"${e.event_type||'MODIFIED'}"`,
+                `"${e.risk_level||'LOW'}"`,
+                e.risk_score || 0,
+                `"${(e.diff_summary||'').replace(/"/g, '""')}"`
+            ]);
+            const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `FIM_Sentinel_Audit_Log_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Export Success', 'Forensic Audit Log exported to CSV.', 'success');
+        } catch(e) {
+            showToast('Export Error', String(e), 'warning');
+        }
     }
 
     // ═══════════════════════════════════════════════════════
@@ -2195,32 +2343,86 @@
     }
 
 
+    let allLoadedAssets = [];
+
     async function loadFiles() {
         try {
             const res = await fetch('/api/files');
             const data = await res.json();
-            const tbody = document.getElementById('files-tbody');
-            if (!data || data.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px">No assets registered. Use "Protect Asset" tab to upload and baseline a file.</td></tr>';
-                return;
-            }
-            tbody.innerHTML = data.map(f => {
-                const isDemo = f.file_path && f.file_path.startsWith('[demo]');
-                const isUpload = f.file_path && f.file_path.startsWith('[uploaded]');
-                const source = isDemo ? '<span class="badge badge-demo">DEMO</span>' : (isUpload ? '<span class="badge" style="background:rgba(59,130,246,0.15);color:#60a5fa;border:1px solid rgba(59,130,246,0.3)">UPLOADED</span>' : '<span class="badge badge-clean">LOCAL</span>');
-                const statusClass = (f.status === 'CLEAN' || f.status === 'UNCHANGED') ? 'badge-clean' : (f.status === 'MISSING' ? 'badge-missing' : 'badge-modified');
-                const added = (f.created_at || '').substring(0,10);
-                return `
-                <tr>
-                    <td><strong>${f.file_name}</strong></td>
-                    <td>${source}</td>
-                    <td><span class="badge ${statusClass}">${f.status}</span></td>
-                    <td>${(f.file_size || 0).toLocaleString()} B</td>
-                    <td class="mono" style="font-size:11px">${(f.sha256||'').substring(0,20)}…</td>
-                    <td>${added}</td>
-                </tr>`;
-            }).join('');
+            allLoadedAssets = data || [];
+            renderAssetsTable(allLoadedAssets);
         } catch(e) { console.error('Files:', e); }
+    }
+
+    function filterAssetsTable() {
+        const q = (document.getElementById('assets-search-input')?.value || '').toLowerCase();
+        if (!q) {
+            renderAssetsTable(allLoadedAssets);
+            return;
+        }
+        const filtered = allLoadedAssets.filter(f => 
+            (f.file_name||'').toLowerCase().includes(q) || 
+            (f.file_path||'').toLowerCase().includes(q) ||
+            (f.sha256||'').toLowerCase().includes(q)
+        );
+        renderAssetsTable(filtered);
+    }
+
+    function renderAssetsTable(data) {
+        const tbody = document.getElementById('files-tbody');
+        if (!tbody) return;
+        if (!data || data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:30px">No assets found. Use "Asset Scanner" to register files.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = data.map(f => {
+            const isDemo = f.file_path && f.file_path.startsWith('[demo]');
+            const isUpload = f.file_path && f.file_path.startsWith('[uploaded]');
+            const source = isDemo ? '<span class="badge badge-demo">DEMO</span>' : (isUpload ? '<span class="badge badge-cyan">UPLOADED</span>' : '<span class="badge badge-clean">LOCAL</span>');
+            const statusClass = (f.status === 'CLEAN' || f.status === 'UNCHANGED') ? 'badge-clean' : (f.status === 'MISSING' ? 'badge-missing' : 'badge-modified');
+            const added = (f.created_at || '').substring(0,10);
+            const shortHash = (f.sha256||'').substring(0,16) + '...';
+            return `
+            <tr>
+                <td><strong style="color:#FFF">${f.file_name}</strong></td>
+                <td>${source} <span class="mono" title="${f.file_path}" style="font-size:11px;color:var(--text-muted);margin-left:4px">${(f.file_path||'').substring(0,25)}...</span></td>
+                <td><span class="badge ${statusClass}">${f.status}</span></td>
+                <td style="font-size:12px;color:var(--text-muted)">${formatBytes(f.file_size || 0)}</td>
+                <td class="mono" style="font-size:11px;cursor:pointer;color:var(--cyan)" onclick="copyHash('${f.sha256}')" title="Click to copy full SHA-256">${shortHash}</td>
+                <td style="font-size:12px;color:var(--text-muted)">${added}</td>
+                <td style="white-space:nowrap">
+                    <button class="btn btn-outline btn-sm" style="padding:4px 10px;font-size:11px;border-color:rgba(0,240,255,0.3);color:var(--cyan)" onclick="quickInspectAsset(${f.id}, '${f.status}')">
+                        ${f.status === 'MODIFIED' ? 'Inspect Diff' : 'View Baseline'}
+                    </button>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    function quickInspectAsset(fileId, status) {
+        if (status === 'MODIFIED') {
+            inspectDiff(fileId);
+        } else {
+            showTab('diff');
+            const sel = document.getElementById('diff-asset-select');
+            if (sel) {
+                sel.value = String(fileId);
+                onDiffAssetSelected();
+            }
+        }
+    }
+
+    function copyHash(h) {
+        if (!h) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(h).then(() => {
+                showToast('Hash Copied', 'SHA-256 fingerprint copied to clipboard.', 'success');
+            }).catch(() => {
+                prompt('Copy SHA-256 Hash:', h);
+            });
+        } else {
+            prompt('Copy SHA-256 Hash:', h);
+        }
     }
 
     // ═══════════════════════════════════════════════════════

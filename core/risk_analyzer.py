@@ -38,7 +38,7 @@ def analyze_diff_risk(comparison: ComparisonResult, file_path: str = "") -> Risk
     Scans added and modified lines for security-critical indicators across
     privilege escalation, firewall disablement, credential leaks, and network tampering.
     """
-    if comparison.is_identical or (comparison.added_count == 0 and comparison.deleted_count == 0):
+    if comparison.is_identical:
         return RiskAssessment(
             overall_score=0,
             risk_level="CLEAN",
@@ -166,13 +166,9 @@ def analyze_diff_risk(comparison: ComparisonResult, file_path: str = "") -> Risk
     elif total_score > 0:
         risk_level = "LOW"
     else:
-        # If changed but no specific rules triggered, check if only whitespace
-        if comparison.added_count > 0 or comparison.deleted_count > 0:
-            risk_level = "LOW"
-            total_score = 5
-        else:
-            risk_level = "CLEAN"
-            total_score = 0
+        # File is modified (comparison.is_identical is False), but no specific heuristic exploit rules triggered
+        risk_level = "LOW"
+        total_score = 15  # Baseline delta default
 
     # Summary text
     if risk_level == "HIGH":
@@ -180,7 +176,7 @@ def analyze_diff_risk(comparison: ComparisonResult, file_path: str = "") -> Risk
     elif risk_level == "MEDIUM":
         summary = f"WARNING: {len(triggered)} medium-risk indicator(s) identified. Review configuration delta."
     elif risk_level == "LOW":
-        summary = f"INFORMATIONAL: Routine modification detected (+{comparison.added_count} / -{comparison.deleted_count} lines)."
+        summary = f"INFORMATIONAL: Routine modification detected (+{comparison.added_count} / -{comparison.deleted_count} lines). No malicious exploit patterns detected."
     else:
         summary = "Integrity verified. No suspicious patterns found."
 

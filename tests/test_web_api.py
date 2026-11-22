@@ -114,7 +114,7 @@ class TestWebAPI(unittest.TestCase):
 
         json_data = res.get_json()
         self.assertEqual(json_data["status"], config.STATUS_UNCHANGED)
-        self.assertEqual(json_data["risk_level"], "LOW")
+        self.assertEqual(json_data["risk_level"], "CLEAN")
         self.assertEqual(json_data["risk_score"], 0)
         self.assertFalse(json_data["duplicate_alert_suppressed"])
 

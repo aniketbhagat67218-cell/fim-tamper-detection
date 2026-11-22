@@ -296,12 +296,12 @@ def api_upload_verify():
             "status": config.STATUS_UNCHANGED,
             "file_name": rec["file_name"],
             "file_id": file_id,
-            "message": "Integrity verified. Dual hashes match baseline exactly.",
+            "message": "Integrity verified. Cryptographic hash matches baseline exactly.",
             "sha256": sha256,
             "sha3_256": sha3_256,
             "baseline_sha256": rec["sha256"],
             "baseline_sha3_256": rec["sha3_256"],
-            "risk_level": "LOW",
+            "risk_level": "CLEAN",
             "risk_score": 0,
             "duplicate_alert_suppressed": False
         })
