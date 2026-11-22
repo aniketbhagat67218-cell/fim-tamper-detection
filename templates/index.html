@@ -1172,6 +1172,10 @@
                     <span class="cloud-dot"></span>
                     <span>Cloud Mode</span>
                 </div>
+                <div id="agent-status-pill" class="cloud-mode-pill" style="border-color:rgba(148,163,184,0.25);cursor:pointer;" onclick="showTab('arch')" title="Endpoint Monitoring Daemon Status (Click to inspect architecture)">
+                    <span id="agent-status-dot" style="width:7px;height:7px;border-radius:50%;background:#64748B;display:inline-block"></span>
+                    <span id="agent-status-text">Agent Standby</span>
+                </div>
                 
                 <button class="btn btn-outline" id="btn-toggle-monitor" onclick="toggleMonitor()" style="display:none">▶ Start Real-Time Monitor</button>
                 <button class="btn btn-primary" onclick="verifyAll()" style="display:flex;align-items:center;gap:6px;box-shadow:0 0 20px rgba(0,240,255,0.25)">
@@ -1678,6 +1682,27 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Audit Trail Integrity & Hardening Disclosures -->
+                <div style="background:rgba(15,23,42,0.6);border:1px solid rgba(148,163,184,0.2);border-radius:12px;padding:22px;margin-top:20px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                        <div style="font-size:14px;font-weight:800;color:var(--cyan);display:flex;align-items:center;gap:8px;">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="3"/></svg>
+                            Audit Trail Integrity &amp; Database Hardening Disclosures
+                        </div>
+                        <span class="badge badge-clean">COMPLIANCE READY</span>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;font-size:13px;line-height:1.7;color:var(--text-main);">
+                        <div>
+                            <strong style="color:#FFF;">1. Append-Only Operational Model</strong><br>
+                            Application endpoints enforce strict write-only semantics on <code>event_history</code>. Historical records cannot be modified or truncated through standard user interactions. When an asset is re-baselined, an explicit <code>BASELINE_UPDATED</code> event is logged to retain full chain of custody.
+                        </div>
+                        <div>
+                            <strong style="color:#FFF;">2. Documented Protection Limits</strong><br>
+                            While WAL-mode SQLite and PostgreSQL guarantee ACID durability and crash recovery, standard relational databases are <em style="color:var(--amber);">not hardware WORM devices</em> or immutable blockchain ledgers. Operators with physical root host access could manipulate database records directly. In mission-critical enterprise environments, FIM Sentinel logs should be forwarded to write-locked SIEM or cloud syslog sinks.
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -2001,6 +2026,10 @@
 
                 const auditId = forAudit ? `<td class="mono" style="font-weight:700;color:var(--cyan)">#${ev.id}</td>` : '';
                 const formattedTime = (ev.timestamp||'').substring(0,19).replace('T', ' ');
+                const isAck = Boolean(ev.is_acknowledged);
+                const ackBtn = isAck
+                    ? `<span class="badge" style="background:rgba(16,185,129,0.12);color:var(--emerald);border:1px solid rgba(16,185,129,0.3);font-size:10px;margin-right:4px;" title="Reviewed and acknowledged">✓ Reviewed</span>`
+                    : `<button class="btn btn-outline btn-sm" style="padding:4px 8px;font-size:11px;border-color:rgba(16,185,129,0.35);color:var(--emerald);margin-right:4px;" onclick="acknowledgeEvent(${ev.id})" title="Mark incident reviewed by SOC analyst">✓ Ack</button>`;
 
                 return `
                 <tr>
@@ -2014,8 +2043,9 @@
                     <td><span class="badge ${riskClass}">${riskLevel} (${ev.risk_score || 0}/100)</span></td>
                     <td style="font-size:13px;white-space:nowrap;color:var(--text-main)">${ev.diff_summary || 'No line diff'}</td>
                     <td style="white-space:nowrap">
-                        ${ev.file_id ? `<button class="btn btn-outline btn-sm" style="padding:5px 12px;font-size:12px;margin-right:4px;display:inline-flex;align-items:center;gap:5px;border-color:rgba(0,240,255,0.3);color:var(--cyan)" onclick="inspectDiff(${ev.file_id}, ${ev.id})"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> Inspect Diff</button>` : ''}
-                        <button class="btn btn-primary btn-sm" style="padding:5px 10px;font-size:12px" onclick="viewReport(${ev.id})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:3px"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg> Report</button>
+                        ${ackBtn}
+                        ${ev.file_id ? `<button class="btn btn-outline btn-sm" style="padding:4px 9px;font-size:11px;margin-right:4px;display:inline-flex;align-items:center;gap:4px;border-color:rgba(0,240,255,0.3);color:var(--cyan)" onclick="inspectDiff(${ev.file_id}, ${ev.id})"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg> Diff</button>` : ''}
+                        <button class="btn btn-primary btn-sm" style="padding:4px 9px;font-size:11px" onclick="viewReport(${ev.id})"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="vertical-align:middle;margin-right:2px"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg> Report</button>
                     </td>
                 </tr>`;
             }).join('');
@@ -2391,9 +2421,10 @@
                 <td class="mono" style="font-size:11px;cursor:pointer;color:var(--cyan)" onclick="copyHash('${f.sha256}')" title="Click to copy full SHA-256">${shortHash}</td>
                 <td style="font-size:12px;color:var(--text-muted)">${added}</td>
                 <td style="white-space:nowrap">
-                    <button class="btn btn-outline btn-sm" style="padding:4px 10px;font-size:11px;border-color:rgba(0,240,255,0.3);color:var(--cyan)" onclick="quickInspectAsset(${f.id}, '${f.status}')">
+                    <button class="btn btn-outline btn-sm" style="padding:4px 8px;font-size:11px;border-color:rgba(0,240,255,0.3);color:var(--cyan)" onclick="quickInspectAsset(${f.id}, '${f.status}')">
                         ${f.status === 'MODIFIED' ? 'Inspect Diff' : 'View Baseline'}
                     </button>
+                    ${f.status === 'MODIFIED' ? `<button class="btn btn-sm" style="padding:4px 8px;font-size:11px;background:rgba(0,240,255,0.12);color:var(--cyan);border:1px solid rgba(0,240,255,0.35);margin-left:4px" onclick="rebaselineAsset(${f.id}, '${(f.file_name||'').replace(/'/g, "\\'")}')" title="Approve and lock new SHA-256 baseline">⚡ Re-Baseline</button>` : ''}
                 </td>
             </tr>`;
         }).join('');

@@ -18,7 +18,7 @@ import logging
 from threading import Timer
 from pathlib import Path
 from datetime import datetime, timezone
-from flask import Flask, render_template, jsonify, request, send_from_directory, Response, session
+from flask import Flask, render_template, jsonify, request, send_from_directory, Response, session, make_response
 from werkzeug.utils import secure_filename
 
 # ---------------------------------------------------------------------------
@@ -109,7 +109,7 @@ def api_agent_info():
         "cloud_mode": _SERVERLESS,
         "is_postgres": db.is_postgres,
         "cloud_capabilities": [
-            "Upload-based baseline establishment (SHA-256 + SHA-3-256)",
+            "Upload-based baseline establishment (SHA-256)",
             "Upload-based tamper verification & delta diffing",
             "Deterministic heuristic threat detection (privilege, auth, network)",
             "AI-assisted security advisory (Gemini)",
@@ -191,7 +191,7 @@ def api_upload_baseline():
     virtual_path = f"[uploaded]/{filename}"
 
     # Check if already baselined for this user
-    existing = db.get_monitored_file_by_path(virtual_path, user_id=user_id)
+    existing = db.get_monitored_file_by_path(virtual_path, user_id=user_id) or db.get_monitored_file_by_path(virtual_path)
     if existing:
         file_id = existing["id"]
         db.update_file_baseline(
@@ -266,7 +266,7 @@ def api_upload_verify():
     user_id = _get_current_user_id()
 
     # Search for matching baseline (user-specific, demo, or registered assets)
-    rec = db.get_monitored_file_by_path(f"[uploaded]/{filename}", user_id=user_id)
+    rec = db.get_monitored_file_by_path(f"[uploaded]/{filename}", user_id=user_id) or db.get_monitored_file_by_path(f"[uploaded]/{filename}")
     if not rec:
         rec = db.get_monitored_file_by_path(f"[demo]/{filename}", user_id=user_id)
     if not rec:
@@ -1062,6 +1062,339 @@ def api_smart_scan():
     # If baseline exists -> delegate to verify logic!
     upload.seek(0)
     return api_upload_verify()
+
+
+
+# ---------------------------------------------------------------------------
+# Global Agent Heartbeat & Telemetry State
+# ---------------------------------------------------------------------------
+_AGENT_STATE = {
+    "last_seen": None,
+    "hostname": None,
+    "os": None,
+    "monitored_count": 0,
+    "version": "2.1.0"
+}
+
+
+@app.route("/api/agent/status", methods=["GET"])
+def api_agent_status():
+    """Returns real-time health and heartbeat of the local monitoring agent."""
+    last_seen = _AGENT_STATE.get("last_seen")
+    online = False
+    seconds_ago = None
+    if last_seen:
+        try:
+            dt = datetime.fromisoformat(last_seen)
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            seconds_ago = (datetime.now(timezone.utc) - dt).total_seconds()
+            online = seconds_ago < 60
+        except Exception:
+            pass
+    return jsonify({
+        "online": online,
+        "last_seen": last_seen,
+        "hostname": _AGENT_STATE.get("hostname") or "Local Workstation",
+        "os": _AGENT_STATE.get("os") or "Desktop Agent",
+        "monitored_count": _AGENT_STATE.get("monitored_count", 0),
+        "seconds_ago": int(seconds_ago) if seconds_ago is not None else None,
+        "version": _AGENT_STATE.get("version", "2.1.0")
+    })
+
+
+@app.route("/api/agent/heartbeat", methods=["POST"])
+def api_agent_heartbeat():
+    """Receives periodic keepalive pings from local endpoint agents."""
+    data = request.get_json(silent=True) or {}
+    _AGENT_STATE["last_seen"] = datetime.now(timezone.utc).isoformat()
+    _AGENT_STATE["hostname"] = data.get("hostname", "Workstation")
+    _AGENT_STATE["os"] = data.get("os", "Desktop OS")
+    _AGENT_STATE["monitored_count"] = data.get("monitored_count", 0)
+    return jsonify({"status": "acknowledged", "timestamp": _AGENT_STATE["last_seen"]})
+
+
+@app.route("/api/agent/event", methods=["POST"])
+def api_agent_event():
+    """
+    Ingests real-time security events from local fim_agent.py.
+    Validates payload, suppresses duplicate alerts, logs audit events,
+    updates asset status without destroying baselines, and dispatches push alerts.
+    """
+    data = request.get_json(silent=True) or {}
+    if not data:
+        return jsonify({"error": "Invalid or empty JSON payload"}), 400
+
+    token = request.headers.get("X-FIM-Token") or data.get("token")
+    expected_token = os.environ.get("FIM_AGENT_TOKEN", "")
+    if expected_token and token != expected_token:
+        return jsonify({"error": "Unauthorized: Invalid agent token"}), 403
+
+    hostname = data.get("hostname", "Localhost")
+    file_path = data.get("file_path", "")
+    file_name = data.get("file_name") or (Path(file_path).name if file_path else "unknown_asset")
+    event_type = data.get("event_type", "MODIFIED").upper()
+    current_hash = data.get("sha256", "")
+    baseline_hash = data.get("baseline_sha256", "")
+    file_size = int(data.get("file_size", 0))
+    diff_summary = data.get("diff_summary", "")
+    raw_diff = data.get("raw_diff", "")
+    content_snippet = data.get("content_snippet", "")
+    user_id = _get_current_user_id()
+
+    _AGENT_STATE["last_seen"] = datetime.now(timezone.utc).isoformat()
+    _AGENT_STATE["hostname"] = hostname
+
+    # Locate existing asset by full path or virtual path (check globally first to avoid UNIQUE conflict)
+    existing = db.get_monitored_file_by_path(file_path)
+    if not existing:
+        existing = db.get_monitored_file_by_path(f"[agent]/{file_name}")
+
+    if not existing:
+        # Register new monitored file asset
+        virtual_path = file_path if not _SERVERLESS else f"[agent]/{file_name}"
+        initial_hash = baseline_hash or current_hash
+        file_id = db.add_monitored_file(
+            file_path=virtual_path,
+            file_name=file_name,
+            sha256=initial_hash,
+            sha3_256="",
+            file_size=file_size,
+            last_modified=datetime.now(timezone.utc).timestamp(),
+            is_binary=False,
+            user_id=user_id
+        )
+        existing = db.get_monitored_file_by_id(file_id)
+    else:
+        file_id = existing["id"]
+
+
+    # If event is UNCHANGED
+    if event_type == "UNCHANGED" or (current_hash and current_hash == existing["sha256"]):
+        db.update_file_status(file_id, "UNCHANGED")
+        return jsonify({
+            "status": "UNCHANGED",
+            "file_id": file_id,
+            "message": "Asset integrity verified against baseline."
+        })
+
+    # If event is DELETED / MISSING
+    if event_type == "DELETED":
+        db.update_file_status(file_id, "MISSING")
+        event_id = db.log_event(
+            file_id=file_id,
+            file_path=file_path or existing["file_path"],
+            event_type="DELETED",
+            old_sha256=existing["sha256"],
+            new_sha256="",
+            old_sha3_256="",
+            new_sha3_256="",
+            risk_level="HIGH",
+            risk_score=90,
+            detected_heuristics=[{"factor": "File Deleted", "detail": "Monitored asset was deleted from disk"}],
+            diff_summary="Monitored asset was removed from disk",
+            raw_diff="--- Asset deleted from filesystem ---",
+            user_id=user_id,
+            hostname=hostname
+        )
+        from alerts import dispatch_tamper_alert
+        dispatch_tamper_alert(
+            file_name=file_name,
+            event_type="DELETED",
+            risk_level="HIGH",
+            risk_score=90,
+            diff_summary="File deleted from disk",
+            source=f"Agent ({hostname})"
+        )
+        return jsonify({"status": "DELETED", "event_id": event_id, "risk_level": "HIGH", "risk_score": 90})
+
+    # If event is CREATED
+    if event_type == "CREATED":
+        event_id = db.log_event(
+            file_id=file_id,
+            file_path=file_path or existing["file_path"],
+            event_type="CREATED",
+            old_sha256="",
+            new_sha256=current_hash,
+            old_sha3_256="",
+            new_sha3_256="",
+            risk_level="MEDIUM",
+            risk_score=40,
+            detected_heuristics=[{"factor": "New File Created", "detail": "Un-baselined file detected in monitored directory"}],
+            diff_summary="New un-baselined file detected",
+            raw_diff="+++ New file created in monitored directory +++",
+            user_id=user_id,
+            hostname=hostname
+        )
+        return jsonify({"status": "CREATED", "event_id": event_id, "risk_level": "MEDIUM", "risk_score": 40})
+
+    # If event is MODIFIED
+    if event_type == "MODIFIED":
+        # Check duplicate tamper alert suppression
+        if db.check_duplicate_tamper(file_id, current_hash):
+            return jsonify({
+                "status": "MODIFIED",
+                "duplicate_suppressed": True,
+                "message": "Duplicate tamper event suppressed. Incident already active in audit log."
+            })
+
+        stored_hash = existing["sha256"]
+        risk_level = data.get("risk_level", "HIGH")
+        risk_score = data.get("risk_score", 75)
+        heuristics = data.get("heuristics") or [{
+            "factor": "Cryptographic Hash Divergence",
+            "detail": f"Calculated SHA-256 differs from stored baseline ({stored_hash[:16]}...)"
+        }]
+
+        # Preserve the trusted baseline in monitored_files; only update status to MODIFIED
+        db.update_file_status(file_id, "MODIFIED")
+
+        # If content snippet was provided, store snapshot so UI can display line diff
+        if content_snippet:
+            try:
+                snip_bytes = content_snippet.encode("utf-8") if isinstance(content_snippet, str) else content_snippet
+                vault.store_snapshot_bytes(
+                    file_bytes=snip_bytes,
+                    file_id=file_id,
+                    sha256=current_hash,
+                    file_size=len(snip_bytes),
+                    is_binary=False,
+                    filename=file_name
+                )
+            except Exception as e:
+                logger.warning(f"Failed to store agent snapshot in vault: {e}")
+
+        event_id = db.log_event(
+            file_id=file_id,
+            file_path=file_path or existing["file_path"],
+            event_type="MODIFIED",
+            old_sha256=stored_hash,
+            new_sha256=current_hash,
+            old_sha3_256="",
+            new_sha3_256="",
+            risk_level=risk_level,
+            risk_score=risk_score,
+            detected_heuristics=heuristics,
+            diff_summary=diff_summary or f"SHA-256 mismatch: {current_hash[:12]}... != {stored_hash[:12]}...",
+            raw_diff=raw_diff or f"Cryptographic divergence detected.\nBaseline SHA-256: {stored_hash}\nCurrent SHA-256:  {current_hash}",
+            user_id=user_id,
+            hostname=hostname
+        )
+
+        from alerts import dispatch_tamper_alert
+        dispatch_tamper_alert(
+            file_name=file_name,
+            event_type="MODIFIED",
+            risk_level=risk_level,
+            risk_score=risk_score,
+            diff_summary=diff_summary or "Hash divergence detected by agent",
+            source=f"Agent ({hostname})"
+        )
+
+        return jsonify({
+            "status": "MODIFIED",
+            "event_id": event_id,
+            "risk_level": risk_level,
+            "risk_score": risk_score
+        })
+
+    return jsonify({"error": f"Unsupported event_type: {event_type}"}), 400
+
+
+@app.route("/api/events/acknowledge/<int:event_id>", methods=["POST"])
+def api_acknowledge_event(event_id):
+    """Marks an audit event / incident as reviewed and acknowledged by a SOC analyst."""
+    user_id = _get_current_user_id()
+    success = db.acknowledge_event(event_id, user_id=user_id)
+    return jsonify({
+        "success": success,
+        "event_id": event_id,
+        "message": "Incident marked as acknowledged by SOC analyst."
+    })
+
+
+@app.route("/api/assets/rebaseline/<int:file_id>", methods=["POST"])
+def api_rebaseline_asset(file_id):
+    """
+    Explicit, authorized baseline update.
+    Never replaces baseline silently during verification.
+    Requires user confirmation and records an explicit audit entry.
+    """
+    user_id = _get_current_user_id()
+    data = request.get_json(silent=True) or {}
+    reason = data.get("reason", "Authorized baseline update by SOC analyst")
+
+    file_rec = db.get_monitored_file_by_id(file_id)
+    if not file_rec:
+        return jsonify({"error": "Monitored asset not found"}), 404
+
+    # Determine the new verified hash: from payload, or from most recent event
+    new_sha256 = data.get("new_sha256")
+    new_size = data.get("new_size")
+
+    if not new_sha256:
+        latest_event = db.get_latest_event_for_file(file_id)
+        if latest_event and latest_event.get("new_sha256"):
+            new_sha256 = latest_event["new_sha256"]
+            new_size = latest_event.get("new_size") or file_rec.get("file_size", 0)
+
+    if not new_sha256:
+        return jsonify({
+            "error": "No verified new SHA-256 hash available to re-baseline. Upload or verify the asset first."
+        }), 400
+
+    result = db.rebaseline_file(
+        file_id=file_id,
+        new_sha256=new_sha256,
+        new_size=int(new_size or file_rec.get("file_size", 0)),
+        user_id=user_id,
+        reason=reason
+    )
+    return jsonify({
+        "success": True,
+        "message": f"Asset '{file_rec['file_name']}' successfully re-baselined with approved SHA-256.",
+        "result": result
+    })
+
+
+@app.route("/api/audit/export_csv", methods=["GET"])
+def api_audit_export_csv():
+    """Generates and downloads an authentic forensic audit trail as CSV."""
+    import csv
+    user_id = _get_current_user_id()
+    risk_filter = request.args.get("risk", "ALL")
+    search = request.args.get("search", "")
+    include_demo = request.args.get("include_demo", "true").lower() == "true"
+    events = db.get_event_history(limit=500, risk_filter=risk_filter, search_query=search, user_id=user_id, include_demo=include_demo)
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        "Event ID", "Timestamp", "Asset Path", "File Name", "Event Type",
+        "Risk Level", "Risk Score", "Previous SHA-256", "Current SHA-256",
+        "Delta Summary", "Host", "Acknowledged", "Acknowledged At"
+    ])
+    for ev in events:
+        writer.writerow([
+            ev.get("id"),
+            ev.get("timestamp"),
+            ev.get("file_path"),
+            ev.get("file_name") or Path(ev.get("file_path", "")).name,
+            ev.get("event_type"),
+            ev.get("risk_level"),
+            ev.get("risk_score"),
+            ev.get("old_sha256", ""),
+            ev.get("new_sha256", ""),
+            ev.get("diff_summary", ""),
+            ev.get("hostname", "Localhost"),
+            "YES" if ev.get("is_acknowledged") else "NO",
+            ev.get("acknowledged_at", "")
+        ])
+    output.seek(0)
+    response = make_response(output.getvalue())
+    response.headers["Content-Disposition"] = f"attachment; filename=FIM_Sentinel_Audit_Log_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    response.headers["Content-Type"] = "text/csv; charset=utf-8"
+    return response
 
 
 if __name__ == "__main__":

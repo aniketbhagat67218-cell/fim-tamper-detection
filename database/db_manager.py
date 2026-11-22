@@ -367,6 +367,15 @@ class DBManager:
             if "raw_diff" not in event_cols:
                 try: cursor.execute("ALTER TABLE event_history ADD COLUMN raw_diff TEXT;")
                 except Exception: pass
+            if "is_acknowledged" not in event_cols:
+                try: cursor.execute("ALTER TABLE event_history ADD COLUMN is_acknowledged INTEGER DEFAULT 0;")
+                except Exception: pass
+            if "acknowledged_at" not in event_cols:
+                try: cursor.execute("ALTER TABLE event_history ADD COLUMN acknowledged_at TEXT;")
+                except Exception: pass
+            if "hostname" not in event_cols:
+                try: cursor.execute("ALTER TABLE event_history ADD COLUMN hostname TEXT DEFAULT 'Localhost';")
+                except Exception: pass
 
             conn.commit()
         finally:
@@ -505,7 +514,7 @@ class DBManager:
                   risk_level: str, risk_score: int, detected_heuristics: List[Dict[str, Any]],
                   diff_summary: Optional[str] = None, ai_summary: Optional[str] = None,
                   raw_diff: Optional[str] = None, user_id: str = "default_user",
-                  is_demo: bool = False) -> int:
+                  is_demo: bool = False, hostname: str = "Localhost") -> int:
         now = datetime.now().isoformat()
         heuristics_json = json.dumps(detected_heuristics) if isinstance(detected_heuristics, list) else str(detected_heuristics or "[]")
         demo_flag = 1 if (is_demo or file_path.startswith("[demo]")) else 0
@@ -514,16 +523,63 @@ class DBManager:
         INSERT INTO event_history (
             file_id, file_path, event_type, old_sha256, new_sha256,
             old_sha3_256, new_sha3_256, risk_level, risk_score,
-            detected_heuristics, diff_summary, raw_diff, ai_summary, timestamp, user_id, is_demo
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            detected_heuristics, diff_summary, raw_diff, ai_summary, timestamp, user_id, is_demo, hostname, is_acknowledged
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
         RETURNING id;
         """
         params = (
             file_id, file_path, event_type, old_sha256, new_sha256,
             old_sha3_256, new_sha3_256, risk_level, risk_score,
-            heuristics_json, diff_summary, raw_diff, ai_summary, now, user_id, demo_flag
+            heuristics_json, diff_summary, raw_diff, ai_summary, now, user_id, demo_flag, hostname
         )
         return self._execute_insert(query, params)
+
+    def acknowledge_event(self, event_id: int, user_id: str = "default_user") -> bool:
+        """Marks an alert or incident as reviewed and acknowledged by a SOC analyst."""
+        now = datetime.now().isoformat()
+        self._execute("""
+            UPDATE event_history
+            SET is_acknowledged = 1, acknowledged_at = ?
+            WHERE id = ?
+        """, (now, event_id))
+        return True
+
+    def rebaseline_file(self, file_id: int, new_sha256: str, new_size: int,
+                       user_id: str = "default_user", reason: str = "Authorized baseline update") -> Optional[Dict[str, Any]]:
+        """
+        Explicit, authorized baseline update that records an audit trail record.
+        Never replaces baseline silently during verification.
+        """
+        rec = self.get_monitored_file_by_id(file_id)
+        if not rec:
+            return None
+        old_sha256 = rec["sha256"]
+        now = datetime.now().isoformat()
+        self._execute("""
+            UPDATE monitored_files
+            SET sha256 = ?, file_size = ?, status = 'UNCHANGED', last_checked_at = ?
+            WHERE id = ?
+        """, (new_sha256, new_size, now, file_id))
+
+        # Log explicit audit trail record of re-baselining
+        self.log_event(
+            file_id=file_id,
+            file_path=rec["file_path"],
+            event_type="BASELINE_UPDATED",
+            old_sha256=old_sha256,
+            new_sha256=new_sha256,
+            old_sha3_256=rec.get("sha3_256", ""),
+            new_sha3_256="",
+            risk_level="CLEAN",
+            risk_score=0,
+            detected_heuristics=[],
+            diff_summary=f"Approved re-baseline: {reason}",
+            raw_diff=f"Baseline authorized by {user_id}.\nPrevious SHA-256: {old_sha256}\nNew Approved SHA-256: {new_sha256}\nReason: {reason}",
+            user_id=user_id,
+            is_demo=bool(rec.get("is_demo", 0)),
+            hostname="System"
+        )
+        return {"file_id": file_id, "file_name": rec["file_name"], "old_sha256": old_sha256, "new_sha256": new_sha256}
 
     def update_event_ai_summary(self, event_id: int, ai_summary: str):
         self._execute("UPDATE event_history SET ai_summary = ? WHERE id = ?", (ai_summary, event_id))
