@@ -134,6 +134,16 @@ def api_stats():
     stats = db.get_system_stats(user_id=user_id)
     stats["monitor_running"] = _monitor_running()
     stats["serverless"] = _SERVERLESS
+    try:
+        from core.ai_advisor import get_ai_advisor
+        advisor = get_ai_advisor()
+        provider = advisor.get_preferred_provider()
+        has_key = bool(advisor.get_api_key(provider))
+        stats["ai_enabled"] = has_key
+        stats["ai_provider"] = provider.upper() if has_key else "HEURISTIC"
+    except Exception:
+        stats["ai_enabled"] = False
+        stats["ai_provider"] = "HEURISTIC"
     return jsonify(stats)
 
 
