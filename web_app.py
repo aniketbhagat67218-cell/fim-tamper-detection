@@ -293,7 +293,9 @@ def api_upload_verify():
 
     if not rec:
         return jsonify({
-            "error": f"No baseline found for '{filename}'. To verify this file, please first establish its baseline in 'Establish Trusted Baseline' above, or test using the Demo Mode files."
+            "status": "UNVERIFIED",
+            "file_name": filename,
+            "error": f"UNVERIFIED: No trusted baseline found for '{filename}'. Please establish a baseline first before verifying."
         }), 404
 
     sha256, sha3_256 = _hash_bytes(file_bytes)

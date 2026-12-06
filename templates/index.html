@@ -2094,9 +2094,9 @@
                         <div class="stat-card-info">
                             <div class="stat-card-header-row">
                                 <span style="font-size:15px;font-weight:700;color:#FFF;" id="stat-ai-title">AI Analysis</span>
-                                <span class="badge-risk-pill badge-risk-low" id="stat-ai-badge" style="font-size:10px;padding:2px 8px;">Enabled</span>
+                                <span class="badge-risk-pill badge-risk-info" id="stat-ai-badge" style="font-size:10px;padding:2px 8px;">Heuristic</span>
                             </div>
-                            <div class="stat-card-label" id="stat-ai-label">Smart Threat Detection</div>
+                            <div class="stat-card-label" id="stat-ai-label">Deterministic Engine</div>
                             <!-- Hidden alias for backward compatibility -->
                             <span id="stat-ai-status" style="display:none;">HEURISTIC</span>
                             <span id="stat-ai-sub" style="display:none;">Deterministic Rules</span>
@@ -2225,10 +2225,13 @@
                 <!-- Action Toolbar -->
                 <div style="display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;align-items:center;">
                     <button class="btn btn-primary btn-lg" id="btn-smart-scan-now" onclick="triggerSmartScan()" disabled>
-                        ⚡ Scan &amp; Verify Integrity
+                        ⚡ 1-Click Smart Scan
                     </button>
-                    <button class="btn btn-outline" id="btn-force-baseline" onclick="forceBaselineUpload()" disabled title="Update stored baseline with this file version">
-                        🛡️ Force Re-Baseline
+                    <button class="btn btn-outline" id="btn-verify-now" onclick="triggerVerifyOnly()" disabled title="Verify file against stored baseline without modifying baseline">
+                        🔍 Verify Against Baseline
+                    </button>
+                    <button class="btn btn-outline" id="btn-force-baseline" onclick="forceBaselineUpload()" disabled title="Register or update stored trusted baseline">
+                        🛡️ Establish / Update Baseline
                     </button>
                     <button class="btn btn-outline" onclick="clearSmartForm()">✕ Clear</button>
                 </div>
@@ -3019,7 +3022,7 @@
             }
 
             tbody.innerHTML = data.map(ev => {
-                const fname = ev.file_name || (ev.file_path ? ev.file_path.split(/[/\]/).pop() : '—');
+                const fname = ev.file_name || (ev.file_path ? ev.file_path.replace(/\\/g, '/').split('/').pop() : '—');
                 const isDemo = ev.file_path && ev.file_path.startsWith('[demo]');
                 const demoBadge = isDemo ? '<span class="badge badge-demo" style="margin-left:6px">DEMO</span>' : '';
                 const riskLevel = (ev.risk_level || 'LOW').toUpperCase();
@@ -3179,6 +3182,8 @@
 
         const scanBtn = document.getElementById('btn-smart-scan-now');
         if (scanBtn) scanBtn.disabled = false;
+        const vBtn = document.getElementById('btn-verify-now');
+        if (vBtn) vBtn.disabled = false;
         const baseBtn = document.getElementById('btn-force-baseline');
         if (baseBtn) baseBtn.disabled = false;
 
@@ -3289,7 +3294,96 @@
         } finally {
             if (scanBtn) {
                 scanBtn.disabled = false;
-                scanBtn.innerHTML = '⚡ Scan &amp; Verify Integrity';
+                scanBtn.innerHTML = '⚡ 1-Click Smart Scan';
+            }
+            showProgress('smart-progress', false);
+        }
+    }
+
+    async function triggerVerifyOnly() {
+        if (!activeScannerFile) return;
+
+        const vBtn = document.getElementById('btn-verify-now');
+        if (vBtn) {
+            vBtn.disabled = true;
+            vBtn.innerHTML = '<span class="spinner"></span> Verifying...';
+        }
+        showProgress('smart-progress', true);
+
+        const diffSec = document.getElementById('smart-diff-section');
+        if (diffSec) diffSec.style.display = 'none';
+
+        try {
+            const form = new FormData();
+            form.append('file', activeScannerFile);
+            const res = await fetch('/api/upload_verify', { method: 'POST', body: form });
+            const d = await res.json();
+
+            if (res.status === 404 || d.status === 'UNVERIFIED') {
+                showResultBox('smart-result', 'warning', '⚠️ UNVERIFIED (NO BASELINE)',
+                    `<strong>${d.file_name || activeScannerFile.name}</strong> — No trusted baseline exists.<br>
+                    <span style="font-size:12px;color:var(--text-muted)">To verify this file, first click <strong>🛡️ Establish / Update Baseline</strong>.</span>`);
+            } else if (d.error) {
+                showResultBox('smart-result', 'error', '❌ Verification Error', d.error);
+            } else if (d.status === 'CLEAN' || d.status === 'UNCHANGED') {
+                showResultBox('smart-result', 'success', '✅ UNCHANGED (INTEGRITY VERIFIED)',
+                    `<strong>${d.file_name}</strong> — SHA-256 hash matches trusted baseline perfectly. No tampering detected.<br>
+                    <span class="mono" style="font-size:12px;color:var(--emerald)">SHA-256: ${d.sha256}</span>`);
+                fetchStats();
+            } else if (d.status === 'MODIFIED') {
+                showResultBox('smart-result', 'warning', '🚨 MODIFIED (TAMPERING DETECTED!)',
+                    `<strong>${d.file_name}</strong> — ${d.diff_summary || 'Cryptographic SHA-256 mismatch'}<br>
+                    Risk: <strong style="color:var(--crimson)">${d.risk_level} (${d.risk_score}/100)</strong><br>
+                    <span style="font-size:12px;color:var(--emerald)">📲 Real-time notification dispatched to Telegram / Discord!</span>`);
+
+                if (diffSec) {
+                    diffSec.style.display = 'block';
+                    const diffBox = document.getElementById('smart-diff-box');
+                    if (diffBox && d.raw_diff) {
+                        diffBox.innerHTML = d.raw_diff.split('\n').map(l => {
+                            const safe = l.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+                            if (l.startsWith('+')) return `<span class="diff-add">${safe}</span>`;
+                            if (l.startsWith('-')) return `<span class="diff-del">${safe}</span>`;
+                            return `<span class="diff-ctx">${safe}</span>`;
+                        }).join('');
+                    }
+
+                    const hBox = document.getElementById('smart-heuristics-box');
+                    if (hBox) {
+                        let hHtml = `<div><strong>Risk Level:</strong> <span class="badge badge-${(d.risk_level||'low').toLowerCase()}">${d.risk_level} — ${d.risk_score}/100</span></div>`;
+                        if (d.triggered_rules && d.triggered_rules.length > 0) {
+                            hHtml += '<div style="margin-top:8px"><strong>Triggered Security Rules:</strong></div>';
+                            hHtml += d.triggered_rules.map(r => `
+                                <div style="margin-top:6px;border-left:3px solid var(--crimson);padding-left:10px">
+                                    <span style="color:var(--crimson);font-weight:700">${r.rule_name}</span> <span class="badge badge-${(r.category||'high').toLowerCase()}">${r.category}</span>
+                                    <div style="color:var(--text-muted);font-size:12px;margin-top:2px">${r.description}</div>
+                                </div>`).join('');
+                        }
+                        hBox.innerHTML = hHtml;
+                    }
+
+                    if (d.event_id) {
+                        const rBtn = document.getElementById('btn-smart-view-report');
+                        if (rBtn) {
+                            rBtn.style.display = 'inline-flex';
+                            rBtn.onclick = () => viewReport(d.event_id);
+                        }
+                        const dBtn = document.getElementById('btn-smart-download-report');
+                        if (dBtn) {
+                            dBtn.style.display = 'inline-flex';
+                            dBtn.onclick = () => downloadReport(d.event_id);
+                        }
+                    }
+                }
+                fetchStats();
+                loadEvents();
+            }
+        } catch(e) {
+            showResultBox('smart-result', 'error', 'Network Error', e.message);
+        } finally {
+            if (vBtn) {
+                vBtn.disabled = false;
+                vBtn.innerHTML = '🔍 Verify Against Baseline';
             }
             showProgress('smart-progress', false);
         }
@@ -3344,6 +3438,8 @@
         if (diffSec) diffSec.style.display = 'none';
         const scanBtn = document.getElementById('btn-smart-scan-now');
         if (scanBtn) scanBtn.disabled = true;
+        const vBtn = document.getElementById('btn-verify-now');
+        if (vBtn) vBtn.disabled = true;
         const baseBtn = document.getElementById('btn-force-baseline');
         if (baseBtn) baseBtn.disabled = true;
     }
@@ -4042,7 +4138,7 @@
                 return;
             }
             tbody.innerHTML = data.map(r => {
-                const fname = (r.file_name || '').split(/[/\\]/).pop();
+                const fname = (r.file_name || '').replace(/\\/g, '/').split('/').pop();
                 const rClass = `badge-${(r.risk_level||'low').toLowerCase()}`;
                 const formattedTime = (r.timestamp||'').substring(0,19).replace('T', ' ');
                 return `
