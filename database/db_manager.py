@@ -393,7 +393,8 @@ class DBManager:
         now = datetime.now().isoformat()
         demo_flag = 1 if (is_demo or file_path.startswith("[demo]")) else 0
 
-        existing = self.get_monitored_file_by_path(file_path, user_id=user_id)
+        # Check globally by unique file_path first to prevent UNIQUE constraint collisions across sessions
+        existing = self.get_monitored_file_by_path(file_path, user_id=user_id) or self.get_monitored_file_by_path(file_path)
         if existing:
             file_id = existing["id"]
             self.update_file_baseline(
@@ -678,7 +679,7 @@ class DBManager:
         query = "SELECT * FROM report_metadata WHERE 1=1"
         params = []
         if user_id:
-            query += " AND (user_id = ? OR user_id = 'default_user' OR is_demo = 1)"
+            query += " AND (user_id = ? OR user_id = 'default_user')"
             params.append(user_id)
         query += " ORDER BY id DESC LIMIT 100"
         return self._execute(query, tuple(params))

@@ -7,6 +7,7 @@ real-time watchdog monitoring on cloud deployments (Vercel, AWS Lambda) while ke
 all dashboard, scan, diff, risk, AI triage, and report features fully functional.
 """
 import os
+import re
 import sys
 import io
 import queue
@@ -20,6 +21,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 from flask import Flask, render_template, jsonify, request, send_from_directory, Response, session, make_response
 from werkzeug.utils import secure_filename
+from werkzeug.exceptions import HTTPException
 
 # ---------------------------------------------------------------------------
 # Path setup
@@ -69,6 +71,48 @@ if FileIntegrityMonitor is not None:
     monitor = FileIntegrityMonitor(event_queue=event_queue)
 
 
+def _max_direct_upload_bytes() -> int:
+    return (
+        getattr(config, "MAX_SERVERLESS_PAYLOAD_BYTES", 4 * 1024 * 1024)
+        if _SERVERLESS
+        else config.MAX_UPLOAD_SIZE_BYTES
+    )
+
+
+@app.errorhandler(413)
+def handle_request_entity_too_large(err):
+    max_mb = config.MAX_UPLOAD_SIZE_BYTES // (1024 * 1024)
+    if request.path.startswith("/api/"):
+        return jsonify({
+            "error": f"Request payload exceeds server limit ({max_mb} MB max). Large files on serverless hosting should use SHA-256 hash verification.",
+            "code": 413,
+            "max_upload_bytes": config.MAX_UPLOAD_SIZE_BYTES,
+            "max_direct_upload_bytes": _max_direct_upload_bytes(),
+        }), 413
+    return err
+
+
+@app.errorhandler(HTTPException)
+def handle_http_exception(err):
+    if request.path.startswith("/api/"):
+        return jsonify({
+            "error": err.description or err.name,
+            "code": err.code or 500,
+        }), (err.code or 500)
+    return err
+
+
+@app.errorhandler(Exception)
+def handle_unexpected_exception(err):
+    logger.exception("Unhandled error on %s", request.path)
+    if request.path.startswith("/api/"):
+        return jsonify({
+            "error": f"Internal server error: {err}",
+            "code": 500,
+        }), 500
+    return f"<h2>Internal Server Error</h2><p>{err}</p>", 500
+
+
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -108,9 +152,12 @@ def api_agent_info():
         "architecture": "Hybrid Web & Local Endpoint Sentinel",
         "cloud_mode": _SERVERLESS,
         "is_postgres": db.is_postgres,
+        "max_upload_bytes": config.MAX_UPLOAD_SIZE_BYTES,
+        "max_direct_upload_bytes": _max_direct_upload_bytes(),
         "cloud_capabilities": [
             "Upload-based baseline establishment (SHA-256)",
             "Upload-based tamper verification & delta diffing",
+            "Client-side SHA-256 hash verification for files up to 15 MB on serverless",
             "Deterministic heuristic threat detection (privilege, auth, network)",
             "AI-assisted security advisory (Gemini)",
             "Forensic HTML report generation & downloadable exports"
@@ -134,6 +181,8 @@ def api_stats():
     stats = db.get_system_stats(user_id=user_id)
     stats["monitor_running"] = _monitor_running()
     stats["serverless"] = _SERVERLESS
+    stats["max_upload_bytes"] = config.MAX_UPLOAD_SIZE_BYTES
+    stats["max_direct_upload_bytes"] = _max_direct_upload_bytes()
     try:
         from core.ai_advisor import get_ai_advisor
         advisor = get_ai_advisor()
@@ -166,41 +215,147 @@ def api_files():
 
 
 # ---------------------------------------------------------------------------
-# Routes — File Upload Baseline
+# Shared Helpers — File Upload & Hash-Manifest Parsing / Baseline / Verify
 # ---------------------------------------------------------------------------
 
-@app.route("/api/upload_baseline", methods=["POST"])
-def api_upload_baseline():
+_SHA256_RE = re.compile(r"^[0-9a-fA-F]{64}$")
+
+
+def _parse_scan_request(allow_empty_for_verify: bool = False):
     """
-    Accepts a browser file upload, computes dual hashes server-side,
-    and stores baseline record and snapshot in vault & database.
+    Parses either multipart/form-data (`file` upload) or application/json
+    (`{file_name, file_size, sha256, ...}` hash manifest used when payload
+    exceeds serverless body limits).
+    Returns (parsed_dict, error_response_tuple_or_None).
     """
+    if request.is_json:
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return None, (jsonify({"error": "Invalid JSON payload."}), 400)
+
+        raw_name = Path(str(data.get("file_name") or "").strip()).name
+        if not raw_name:
+            return None, (jsonify({"error": "Missing file_name in JSON payload."}), 400)
+
+        sha256 = str(data.get("sha256") or "").strip().lower()
+        if not _SHA256_RE.match(sha256):
+            return None, (jsonify({"error": "Invalid sha256 digest. Expected 64 hexadecimal characters."}), 400)
+
+        sha3_256 = str(data.get("sha3_256") or "").strip().lower()
+        if sha3_256 and not _SHA256_RE.match(sha3_256):
+            return None, (jsonify({"error": "Invalid sha3_256 digest. Expected 64 hexadecimal characters."}), 400)
+
+        try:
+            file_size = int(data.get("file_size", -1))
+        except (TypeError, ValueError):
+            return None, (jsonify({"error": "Invalid file_size value."}), 400)
+
+        if file_size < 0 or (file_size == 0 and not allow_empty_for_verify):
+            return None, (jsonify({"error": "Uploaded file is empty (0 bytes)."}), 400)
+
+        if file_size > config.MAX_UPLOAD_SIZE_BYTES:
+            max_mb = config.MAX_UPLOAD_SIZE_BYTES // (1024 * 1024)
+            return None, (jsonify({
+                "error": f"File exceeds maximum limit of {max_mb} MB.",
+                "code": 413,
+                "max_upload_bytes": config.MAX_UPLOAD_SIZE_BYTES,
+            }), 413)
+
+        try:
+            raw_lm = float(data.get("last_modified") or datetime.now(timezone.utc).timestamp())
+            last_modified = raw_lm / 1000.0 if raw_lm > 1e11 else raw_lm
+        except (TypeError, ValueError):
+            last_modified = datetime.now(timezone.utc).timestamp()
+
+        filename = secure_filename(raw_name) or "uploaded_asset.bin"
+        return {
+            "raw_name": raw_name,
+            "filename": filename,
+            "file_bytes": None,
+            "file_size": file_size,
+            "sha256": sha256,
+            "sha3_256": sha3_256,
+            "is_binary": bool(data.get("is_binary", True)),
+            "last_modified": last_modified,
+            "verification_mode": "hash_manifest",
+        }, None
+
     if "file" not in request.files:
-        return jsonify({"error": "No file uploaded. Use form field named 'file'."}), 400
+        return None, (jsonify({"error": "No file uploaded. Use form field named 'file' or send a JSON hash manifest."}), 400)
 
     upload = request.files["file"]
     if not upload.filename:
-        return jsonify({"error": "Empty filename."}), 400
+        return None, (jsonify({"error": "Empty filename."}), 400)
 
     file_bytes = upload.read()
     file_size = len(file_bytes)
 
-    if file_size == 0:
-        return jsonify({"error": "Uploaded file is empty (0 bytes)."}), 400
+    if file_size == 0 and not allow_empty_for_verify:
+        return None, (jsonify({"error": "Uploaded file is empty (0 bytes)."}), 400)
 
     if file_size > config.MAX_UPLOAD_SIZE_BYTES:
-        return jsonify({"error": f"File exceeds maximum limit of {config.MAX_UPLOAD_SIZE_BYTES // (1024*1024)} MB."}), 413
+        max_mb = config.MAX_UPLOAD_SIZE_BYTES // (1024 * 1024)
+        return None, (jsonify({
+            "error": f"File exceeds maximum limit of {max_mb} MB.",
+            "code": 413,
+            "max_upload_bytes": config.MAX_UPLOAD_SIZE_BYTES,
+        }), 413)
 
     raw_name = Path(upload.filename).name
     filename = secure_filename(raw_name) or "uploaded_asset.bin"
-    user_id = _get_current_user_id()
-
     sha256, sha3_256 = _hash_bytes(file_bytes)
     is_binary = b"\x00" in file_bytes[:8192]
     last_modified = datetime.now(timezone.utc).timestamp()
-    virtual_path = f"[uploaded]/{filename}"
 
-    # Check if already baselined for this user
+    return {
+        "raw_name": raw_name,
+        "filename": filename,
+        "file_bytes": file_bytes,
+        "file_size": file_size,
+        "sha256": sha256,
+        "sha3_256": sha3_256,
+        "is_binary": is_binary,
+        "last_modified": last_modified,
+        "verification_mode": "full_upload",
+    }, None
+
+
+def _find_existing_baseline(filename: str, raw_name: str, user_id: str) -> Optional[dict]:
+    """Looks up an existing monitored baseline across uploaded, demo, user, and global records."""
+    rec = (
+        db.get_monitored_file_by_path(f"[uploaded]/{filename}", user_id=user_id)
+        or db.get_monitored_file_by_path(f"[uploaded]/{filename}")
+    )
+    if not rec:
+        rec = (
+            db.get_monitored_file_by_path(f"[demo]/{filename}", user_id=user_id)
+            or db.get_monitored_file_by_path(f"[demo]/{filename}")
+        )
+    if not rec:
+        for f in db.get_all_monitored_files(user_id=user_id):
+            if f["file_name"].lower() in (filename.lower(), raw_name.lower()):
+                rec = f
+                break
+    if not rec:
+        for f in db.get_all_monitored_files():
+            if f["file_name"].lower() in (filename.lower(), raw_name.lower()):
+                rec = f
+                break
+    return rec
+
+
+def _perform_baseline_registration(parsed: dict, user_id: str) -> dict:
+    """Persists a new baseline (or updates an existing one when explicitly requested)."""
+    filename = parsed["filename"]
+    file_bytes = parsed["file_bytes"]
+    file_size = parsed["file_size"]
+    sha256 = parsed["sha256"]
+    sha3_256 = parsed["sha3_256"]
+    is_binary = parsed["is_binary"]
+    last_modified = parsed["last_modified"]
+    virtual_path = f"[uploaded]/{filename}"
+    scanned_at = datetime.now(timezone.utc).isoformat()
+
     existing = db.get_monitored_file_by_path(virtual_path, user_id=user_id) or db.get_monitored_file_by_path(virtual_path)
     if existing:
         file_id = existing["id"]
@@ -224,168 +379,190 @@ def api_upload_baseline():
             user_id=user_id
         )
 
-    # Store snapshot in vault (hybrid disk and DB)
-    vault.store_snapshot_bytes(
-        file_bytes=file_bytes,
-        file_id=file_id,
-        sha256=sha256,
-        file_size=file_size,
-        is_binary=is_binary,
-        filename=filename
-    )
+    if file_bytes is not None:
+        vault.store_snapshot_bytes(
+            file_bytes=file_bytes,
+            file_id=file_id,
+            sha256=sha256,
+            file_size=file_size,
+            is_binary=is_binary,
+            filename=filename
+        )
 
-    return jsonify({
+    return {
         "success": True,
+        "action": "BASELINED",
         "file_id": file_id,
         "file_name": filename,
         "file_size": file_size,
         "sha256": sha256,
         "sha3_256": sha3_256,
+        "baseline_sha256": sha256,
+        "baseline_status": "TRUSTED",
         "status": config.STATUS_UNCHANGED,
-        "re_baselined": existing is not None
-    })
+        "re_baselined": existing is not None,
+        "scanned_at": scanned_at,
+        "verification_mode": parsed["verification_mode"],
+    }
 
 
-# ---------------------------------------------------------------------------
-# Routes — File Upload Verify & Tampering Detection
-# ---------------------------------------------------------------------------
-
-@app.route("/api/upload_verify", methods=["POST"])
-def api_upload_verify():
+def _perform_integrity_verification(rec: dict, parsed: dict, user_id: str) -> dict:
     """
-    Accepts a browser file upload of a previously baselined file.
-    Compares dual hashes against baseline:
-      - Hashes match: Returns status UNCHANGED. Does NOT create duplicate alert.
-      - Hashes differ: Detects tampering, assigns risk, prevents duplicate alert if re-verified.
+    Compares current file hashes against the saved trusted baseline WITHOUT altering
+    the saved baseline hashes. Records tamper events when hashes diverge.
     """
-    if "file" not in request.files:
-        return jsonify({"error": "No file uploaded. Use form field named 'file'."}), 400
-
-    upload = request.files["file"]
-    if not upload.filename:
-        return jsonify({"error": "Empty filename."}), 400
-
-    file_bytes = upload.read()
-    file_size = len(file_bytes)
-
-    if file_size > config.MAX_UPLOAD_SIZE_BYTES:
-        return jsonify({"error": f"File exceeds maximum limit of {config.MAX_UPLOAD_SIZE_BYTES // (1024*1024)} MB."}), 413
-
-    raw_name = Path(upload.filename).name
-    filename = secure_filename(raw_name) or "uploaded_asset.bin"
-    user_id = _get_current_user_id()
-
-    # Search for matching baseline (user-specific, demo, or registered assets)
-    rec = db.get_monitored_file_by_path(f"[uploaded]/{filename}", user_id=user_id) or db.get_monitored_file_by_path(f"[uploaded]/{filename}")
-    if not rec:
-        rec = db.get_monitored_file_by_path(f"[demo]/{filename}", user_id=user_id)
-    if not rec:
-        for f in db.get_all_monitored_files(user_id=user_id):
-            if f["file_name"].lower() in (filename.lower(), raw_name.lower()):
-                rec = f
-                break
-    # Global fallback across all registered baselines
-    if not rec:
-        for f in db.get_all_monitored_files():
-            if f["file_name"].lower() in (filename.lower(), raw_name.lower()):
-                rec = f
-                break
-
-    if not rec:
-        return jsonify({
-            "status": "UNVERIFIED",
-            "file_name": filename,
-            "error": f"UNVERIFIED: No trusted baseline found for '{filename}'. Please establish a baseline first before verifying."
-        }), 404
-
-    sha256, sha3_256 = _hash_bytes(file_bytes)
     file_id = rec["id"]
+    filename = parsed["filename"]
+    file_bytes = parsed["file_bytes"]
+    file_size = parsed["file_size"]
+    sha256 = parsed["sha256"]
+    sha3_256 = parsed["sha3_256"]
+    is_binary = parsed["is_binary"]
+    scanned_at = datetime.now(timezone.utc).isoformat()
+
+    sha256_matches = sha256.lower() == (rec.get("sha256") or "").lower()
+    sha3_matches = (
+        not sha3_256
+        or not rec.get("sha3_256")
+        or sha3_256.lower() == rec["sha3_256"].lower()
+    )
 
     # --- CASE 1: UNCHANGED (Integrity Verified) ---
-    if sha256 == rec["sha256"] and sha3_256 == rec["sha3_256"]:
+    if sha256_matches and sha3_matches:
         db.update_file_status(file_id, config.STATUS_UNCHANGED)
-        return jsonify({
+        return {
             "status": config.STATUS_UNCHANGED,
             "file_name": rec["file_name"],
             "file_id": file_id,
-            "message": "Integrity verified. Cryptographic hash matches baseline exactly.",
+            "file_size": file_size,
+            "message": "Integrity verified. Cryptographic SHA-256 hash matches trusted baseline.",
             "sha256": sha256,
             "sha3_256": sha3_256,
             "baseline_sha256": rec["sha256"],
-            "baseline_sha3_256": rec["sha3_256"],
+            "baseline_sha3_256": rec.get("sha3_256", ""),
+            "baseline_status": "TRUSTED",
             "risk_level": "CLEAN",
             "risk_score": 0,
-            "duplicate_alert_suppressed": False
-        })
+            "duplicate_alert_suppressed": False,
+            "scanned_at": scanned_at,
+            "verification_mode": parsed["verification_mode"],
+        }
 
-    # --- CASE 2: MODIFIED (Tampering Detected) ---
+    # --- CASE 2: MODIFIED (Tampering Detected) — Baseline is NEVER overwritten ---
     db.update_file_status(file_id, config.STATUS_MODIFIED)
-    is_binary = b"\x00" in file_bytes[:8192]
 
-    # Duplicate alert prevention: check if this exact modified hash was already recorded
     duplicate_event = db.check_duplicate_tamper(file_id, sha256)
     if duplicate_event:
-        return jsonify({
+        return {
             "status": config.STATUS_MODIFIED,
             "file_name": rec["file_name"],
             "file_id": file_id,
+            "file_size": file_size,
             "event_id": duplicate_event["id"],
+            "sha256": sha256,
+            "baseline_sha256": rec["sha256"],
+            "baseline_status": "TRUSTED (TAMPER DETECTED)",
             "risk_level": duplicate_event["risk_level"],
             "risk_score": duplicate_event["risk_score"],
             "diff_summary": duplicate_event.get("diff_summary") or "",
             "raw_diff": duplicate_event.get("raw_diff") or "",
             "is_binary": is_binary,
             "duplicate_alert_suppressed": True,
-            "message": f"TAMPERING DETECTED — {duplicate_event['risk_level']} Risk (Duplicate verification: Existing Alert #{duplicate_event['id']})"
-        })
-
-    # New tampering incident: Compute diff
-    suffix = Path(filename).suffix or ".bin"
-    fd, tmp_current = tempfile.mkstemp(suffix=suffix)
-    try:
-        with os.fdopen(fd, "wb") as f:
-            f.write(file_bytes)
-
-        comp = compare_file_with_baseline(
-            file_id=file_id,
-            current_path=tmp_current,
-            old_sha256=rec["sha256"],
-            new_sha256=sha256,
-            old_size=rec["file_size"],
-            vault=vault
-        )
-    finally:
-        try:
-            os.unlink(tmp_current)
-        except Exception:
-            pass
-
-    risk = analyze_diff_risk(comp, file_path=rec["file_name"])
-
-    heuristics_data = [
-        {
-            "rule_id": t.rule_id,
-            "rule_name": t.rule_name,
-            "category": t.category,
-            "line_number": t.line_number,
-            "line_content": t.line_content,
-            "description": t.description,
-            "score": t.score
+            "scanned_at": scanned_at,
+            "verification_mode": parsed["verification_mode"],
+            "message": f"TAMPERING DETECTED — {duplicate_event['risk_level']} Risk (Duplicate verification: Existing Alert #{duplicate_event['id']})",
         }
-        for t in risk.triggered_rules
-    ]
 
-    # Binary vs. Text separation (Requirement 6)
-    if comp.is_binary:
-        diff_summary = f"Binary size delta: {comp.size_delta:+d} bytes (Baseline: {rec['file_size']} B, Current: {file_size} B)"
-        raw_diff_text = (
-            f"--- [Baseline Binary: {rec['file_name']} (Size: {rec['file_size']} B, SHA-256: {rec['sha256'][:24]}...)]\n"
-            f"+++ [Current Binary: {rec['file_name']} (Size: {file_size} B, SHA-256: {sha256[:24]}...)]\n"
-            f"[Binary File Detected: Raw text diff suppressed to prevent display corruption. Size delta: {comp.size_delta:+d} bytes.]"
-        )
+    # New tampering incident
+    if file_bytes is not None:
+        suffix = Path(filename).suffix or ".bin"
+        fd, tmp_current = tempfile.mkstemp(suffix=suffix)
+        try:
+            with os.fdopen(fd, "wb") as f:
+                f.write(file_bytes)
+
+            comp = compare_file_with_baseline(
+                file_id=file_id,
+                current_path=tmp_current,
+                old_sha256=rec["sha256"],
+                new_sha256=sha256,
+                old_size=rec["file_size"],
+                vault=vault
+            )
+        finally:
+            try:
+                os.unlink(tmp_current)
+            except Exception:
+                pass
+
+        risk = analyze_diff_risk(comp, file_path=rec["file_name"])
+        heuristics_data = [
+            {
+                "rule_id": t.rule_id,
+                "rule_name": t.rule_name,
+                "category": t.category,
+                "line_number": t.line_number,
+                "line_content": t.line_content,
+                "description": t.description,
+                "score": t.score
+            }
+            for t in risk.triggered_rules
+        ]
+
+        if comp.is_binary:
+            diff_summary = f"Binary size delta: {comp.size_delta:+d} bytes (Baseline: {rec['file_size']} B, Current: {file_size} B)"
+            raw_diff_text = (
+                f"--- [Baseline Binary: {rec['file_name']} (Size: {rec['file_size']} B, SHA-256: {rec['sha256'][:24]}...)]\n"
+                f"+++ [Current Binary: {rec['file_name']} (Size: {file_size} B, SHA-256: {sha256[:24]}...)]\n"
+                f"[Binary File Detected: Raw text diff suppressed to prevent display corruption. Size delta: {comp.size_delta:+d} bytes.]"
+            )
+        else:
+            diff_summary = f"+{comp.added_count} / -{comp.deleted_count} lines"
+            raw_diff_text = comp.raw_unified_diff
+
+        added_count = comp.added_count
+        deleted_count = comp.deleted_count
+        is_binary_result = comp.is_binary
+        risk_level = risk.risk_level
+        risk_score = risk.overall_score
+        triggered_out = [
+            {"rule_name": r.rule_name, "category": r.category,
+             "line_number": r.line_number, "description": r.description}
+            for r in risk.triggered_rules
+        ]
     else:
-        diff_summary = f"+{comp.added_count} / -{comp.deleted_count} lines"
-        raw_diff_text = comp.raw_unified_diff
+        # Hash-manifest verification for files > serverless upload threshold (e.g., 10 MB binary)
+        old_size = int(rec.get("file_size") or 0)
+        size_delta = file_size - old_size
+        added_count = 0
+        deleted_count = 0
+        is_binary_result = is_binary
+        risk_level = "MEDIUM"
+        risk_score = 25 if is_binary else 40
+        diff_summary = (
+            f"Binary size delta: {size_delta:+d} bytes (Baseline: {old_size} B, Current: {file_size} B)"
+            if is_binary
+            else f"SHA-256 hash divergence (Size delta: {size_delta:+d} bytes)"
+        )
+        raw_diff_text = (
+            f"--- [Baseline: {rec['file_name']} (Size: {old_size} B, SHA-256: {rec['sha256']})]\n"
+            f"+++ [Current:  {rec['file_name']} (Size: {file_size} B, SHA-256: {sha256})]\n"
+            f"[Hash-Manifest Verification: File exceeds serverless multipart upload limit; cryptographic SHA-256 mismatch verified cleanly. Size delta: {size_delta:+d} bytes.]"
+        )
+        heuristics_data = [{
+            "rule_id": "MED_HASH_DIVERGENCE",
+            "rule_name": "Cryptographic SHA-256 Divergence",
+            "category": "MEDIUM",
+            "line_number": None,
+            "line_content": "",
+            "description": f"Current SHA-256 ({sha256[:16]}...) does not match trusted baseline ({rec['sha256'][:16]}...). Size delta: {size_delta:+d} bytes.",
+            "score": risk_score
+        }]
+        triggered_out = [
+            {"rule_name": h["rule_name"], "category": h["category"],
+             "line_number": None, "description": h["description"]}
+            for h in heuristics_data
+        ]
 
     event_id = db.log_event(
         file_id=file_id,
@@ -393,10 +570,10 @@ def api_upload_verify():
         event_type=config.STATUS_MODIFIED,
         old_sha256=rec["sha256"],
         new_sha256=sha256,
-        old_sha3_256=rec["sha3_256"],
+        old_sha3_256=rec.get("sha3_256", ""),
         new_sha3_256=sha3_256,
-        risk_level=risk.risk_level,
-        risk_score=risk.overall_score,
+        risk_level=risk_level,
+        risk_score=risk_score,
         detected_heuristics=heuristics_data,
         diff_summary=diff_summary,
         raw_diff=raw_diff_text,
@@ -404,48 +581,102 @@ def api_upload_verify():
         is_demo=bool(rec.get("is_demo"))
     )
 
-    # Pre-generate and store report HTML
     try:
         report_html = generate_report_html_string(event_id)
         db.save_report_metadata(event_id=event_id, file_id=file_id, file_name=rec["file_name"], report_html=report_html, user_id=user_id)
     except Exception as e:
         logger.warning(f"Report pre-generation notice: {e}")
 
-
-    # Dispatch real-time Telegram / Discord alert
     try:
         from alerts import dispatch_tamper_alert
         dispatch_tamper_alert(
             file_name=rec["file_name"],
             event_type="MODIFIED",
-            risk_level=risk.risk_level,
-            risk_score=risk.overall_score,
+            risk_level=risk_level,
+            risk_score=risk_score,
             diff_summary=diff_summary,
             source="FIM Web Console"
         )
     except Exception as e:
         logger.warning(f"Alert dispatch notice: {e}")
 
-    return jsonify({
+    return {
         "status": config.STATUS_MODIFIED,
         "file_name": rec["file_name"],
         "file_id": file_id,
+        "file_size": file_size,
         "event_id": event_id,
-        "risk_level": risk.risk_level,
-        "risk_score": risk.overall_score,
+        "sha256": sha256,
+        "baseline_sha256": rec["sha256"],
+        "baseline_status": "TRUSTED (TAMPER DETECTED)",
+        "risk_level": risk_level,
+        "risk_score": risk_score,
         "diff_summary": diff_summary,
-        "added_count": comp.added_count,
-        "deleted_count": comp.deleted_count,
+        "added_count": added_count,
+        "deleted_count": deleted_count,
         "raw_diff": raw_diff_text,
-        "is_binary": comp.is_binary,
+        "is_binary": is_binary_result,
         "duplicate_alert_suppressed": False,
-        "triggered_rules": [
-            {"rule_name": r.rule_name, "category": r.category,
-             "line_number": r.line_number, "description": r.description}
-            for r in risk.triggered_rules
-        ],
-        "message": f"TAMPERING DETECTED — {risk.risk_level} Risk (Score: {risk.overall_score}/100)"
-    })
+        "triggered_rules": triggered_out,
+        "scanned_at": scanned_at,
+        "verification_mode": parsed["verification_mode"],
+        "message": f"TAMPERING DETECTED — {risk_level} Risk (Score: {risk_score}/100)"
+    }
+
+
+# ---------------------------------------------------------------------------
+# Routes — File Upload & Hash-Manifest Baseline
+# ---------------------------------------------------------------------------
+
+@app.route("/api/upload_baseline", methods=["POST"])
+@app.route("/api/hash_baseline", methods=["POST"])
+def api_upload_baseline():
+    """
+    Accepts either a multipart file upload or a validated JSON SHA-256 manifest,
+    and stores/updates the trusted baseline persistently.
+    """
+    parsed, err = _parse_scan_request(allow_empty_for_verify=False)
+    if err:
+        return err
+
+    user_id = _get_current_user_id()
+    result = _perform_baseline_registration(parsed, user_id=user_id)
+    return jsonify(result)
+
+
+# ---------------------------------------------------------------------------
+# Routes — File Upload & Hash-Manifest Verify & Tampering Detection
+# ---------------------------------------------------------------------------
+
+@app.route("/api/upload_verify", methods=["POST"])
+@app.route("/api/hash_verify", methods=["POST"])
+def api_upload_verify():
+    """
+    Accepts either a multipart file upload or a validated JSON SHA-256 manifest.
+    Compares hashes against saved trusted baseline without modifying it:
+      - No baseline: Returns 404 UNVERIFIED
+      - Hashes match: Returns 200 UNCHANGED
+      - Hashes differ: Returns 200 MODIFIED, logs event, generates report
+    """
+    parsed, err = _parse_scan_request(allow_empty_for_verify=True)
+    if err:
+        return err
+
+    user_id = _get_current_user_id()
+    rec = _find_existing_baseline(parsed["filename"], parsed["raw_name"], user_id=user_id)
+    if not rec:
+        return jsonify({
+            "status": "UNVERIFIED",
+            "file_name": parsed["filename"],
+            "sha256": parsed["sha256"],
+            "file_size": parsed["file_size"],
+            "baseline_status": "MISSING",
+            "scanned_at": datetime.now(timezone.utc).isoformat(),
+            "error": f"UNVERIFIED: No trusted baseline found for '{parsed['filename']}'. Please establish a baseline first before verifying."
+        }), 404
+
+    result = _perform_integrity_verification(rec, parsed, user_id=user_id)
+    return jsonify(result)
 
 
 # ---------------------------------------------------------------------------
@@ -1006,74 +1237,32 @@ def api_alerts_test():
 
 
 @app.route("/api/smart_scan", methods=["POST"])
+@app.route("/api/hash_scan", methods=["POST"])
 def api_smart_scan():
     """
     Smart 1-Click Unified Scanner:
-    - If file baseline exists: runs integrity verification and detects tampering.
-    - If file baseline does not exist: automatically establishes baseline and stores snapshot!
+    Accepts either multipart file upload or validated JSON SHA-256 manifest.
+    - If no trusted baseline exists: establishes baseline and persists it.
+    - If trusted baseline exists: verifies integrity WITHOUT modifying baseline.
     """
-    if "file" not in request.files:
-        return jsonify({"error": "No file uploaded. Use form field named 'file'."}), 400
+    parsed, err = _parse_scan_request(allow_empty_for_verify=True)
+    if err:
+        return err
 
-    upload = request.files["file"]
-    if not upload.filename:
-        return jsonify({"error": "Empty filename."}), 400
-
-    file_bytes = upload.read()
-    file_size = len(file_bytes)
-    if file_size == 0:
-        return jsonify({"error": "Uploaded file is empty (0 bytes)."}), 400
-
-    raw_name = Path(upload.filename).name
-    filename = secure_filename(raw_name) or "uploaded_asset.bin"
     user_id = _get_current_user_id()
+    rec = _find_existing_baseline(parsed["filename"], parsed["raw_name"], user_id=user_id)
 
-    # Search for matching baseline
-    rec = db.get_monitored_file_by_path(f"[uploaded]/{filename}", user_id=user_id)
     if not rec:
-        rec = db.get_monitored_file_by_path(f"[demo]/{filename}", user_id=user_id)
-    if not rec:
-        for f in db.get_all_monitored_files(user_id=user_id):
-            if f["file_name"].lower() in (filename.lower(), raw_name.lower()):
-                rec = f
-                break
+        if parsed["file_size"] == 0:
+            return jsonify({"error": "Uploaded file is empty (0 bytes)."}), 400
+        result = _perform_baseline_registration(parsed, user_id=user_id)
+        result["action"] = "BASELINED"
+        result["status"] = "BASELINED"
+        result["message"] = "New asset registered! Trusted SHA-256 baseline established and locked."
+        return jsonify(result)
 
-    # If NO baseline found -> Auto-establish baseline!
-    if not rec:
-        sha256, sha3_256 = _hash_bytes(file_bytes)
-        is_binary = b"\x00" in file_bytes[:8192]
-        file_path_label = f"[uploaded]/{filename}"
-        now_iso = datetime.now(timezone.utc).isoformat()
-        file_id = db.add_monitored_file(
-            file_path=file_path_label,
-            file_name=filename,
-            sha256=sha256,
-            sha3_256=sha3_256,
-            file_size=file_size,
-            last_modified=now_iso,
-            is_binary=is_binary,
-            user_id=user_id
-        )
-        vault.store_snapshot_bytes(
-            file_bytes=file_bytes,
-            file_id=file_id,
-            sha256=sha256,
-            file_size=file_size,
-            is_binary=is_binary
-        )
-        return jsonify({
-            "action": "BASELINED",
-            "status": "BASELINED",
-            "file_name": filename,
-            "file_id": file_id,
-            "sha256": sha256,
-            "file_size": file_size,
-            "message": f"New asset registered! Baseline established and locked in cryptographic vault."
-        })
-
-    # If baseline exists -> delegate to verify logic!
-    upload.seek(0)
-    return api_upload_verify()
+    result = _perform_integrity_verification(rec, parsed, user_id=user_id)
+    return jsonify(result)
 
 
 

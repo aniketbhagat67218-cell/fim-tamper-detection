@@ -79,7 +79,8 @@ STATUS_MISSING = "MISSING"
 # Performance and Limits
 CHUNK_SIZE = 65536                  # 64 KB single-pass read chunk
 MAX_SNAPSHOT_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB maximum for baseline text snapshots
-MAX_UPLOAD_SIZE_BYTES = 15 * 1024 * 1024    # 15 MB maximum file upload limit
+MAX_UPLOAD_SIZE_BYTES = 15 * 1024 * 1024    # 15 MB maximum file scan/upload limit
+MAX_SERVERLESS_PAYLOAD_BYTES = 4 * 1024 * 1024  # 4 MB safe multipart ceiling below Vercel 4.5 MB limit
 DEBOUNCE_INTERVAL_SEC = 0.75        # 750 ms debounce delay for Windows atomic writes
 MAX_DIFF_LINES_FOR_AI = 150         # Diff line cutoff to prevent token exhaustion and high latency
 FILE_LOCK_RETRIES = 5               # Retries when encountering WinError 32

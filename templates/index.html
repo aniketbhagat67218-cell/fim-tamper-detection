@@ -1890,12 +1890,12 @@
             <div class="top-nav-meta">
                 <div class="top-meta-item">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
-                    <span>Protected Files: <strong id="top-meta-protected" style="color:#FFF;">42</strong></span>
+                    <span>Protected Files: <strong id="top-meta-protected" style="color:#FFF;">0</strong></span>
                 </div>
                 <div class="top-meta-divider"></div>
                 <div class="top-meta-item">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                    <span id="top-meta-lastscan">Last Scan: 2m ago</span>
+                    <span id="top-meta-lastscan">Last Scan: None</span>
                 </div>
                 <button class="top-icon-btn" onclick="showToast('Theme Active', 'High-contrast cybersecurity dark theme active.', 'info')" title="Theme">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
@@ -2027,14 +2027,14 @@
                         </div>
                         <div class="stat-card-info">
                             <div class="stat-card-header-row">
-                                <span class="stat-card-number" id="stat-total-files">42</span>
-                                <span class="stat-card-trend trend-cyan" id="stat-trend-total">↑ +2</span>
+                                <span class="stat-card-number" id="stat-total-files">0</span>
+                                <span class="stat-card-trend trend-cyan" id="stat-trend-total">Vault</span>
                             </div>
                             <div class="stat-card-label">Monitored Files</div>
                         </div>
                     </div>
                     <!-- Hidden alias for backward compatibility -->
-                    <span id="stat-total" style="display:none;">42</span>
+                    <span id="stat-total" style="display:none;">0</span>
                     <span id="stat-sub-total" style="display:none;">Protected Assets</span>
                     <svg class="stat-card-sparkline" viewBox="0 0 160 20" fill="none" preserveAspectRatio="none">
                         <path d="M0 14 Q 30 4, 60 12 T 120 6 T 160 10" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -2049,14 +2049,14 @@
                         </div>
                         <div class="stat-card-info">
                             <div class="stat-card-header-row">
-                                <span class="stat-card-number" id="stat-clean-files" style="color:#FFF;">40</span>
-                                <span class="stat-card-trend trend-emerald" id="stat-trend-clean">↑ +1</span>
+                                <span class="stat-card-number" id="stat-clean-files" style="color:#FFF;">0</span>
+                                <span class="stat-card-trend trend-emerald" id="stat-trend-clean">Verified</span>
                             </div>
                             <div class="stat-card-label">Clean Files</div>
                         </div>
                     </div>
                     <!-- Hidden alias for backward compatibility -->
-                    <span id="stat-clean" style="display:none;">40</span>
+                    <span id="stat-clean" style="display:none;">0</span>
                     <span id="stat-sub-clean" style="display:none;">100% Verified</span>
                     <svg class="stat-card-sparkline" viewBox="0 0 160 20" fill="none" preserveAspectRatio="none">
                         <path d="M0 12 Q 40 18, 80 8 T 160 14" stroke="#10B981" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -2071,14 +2071,14 @@
                         </div>
                         <div class="stat-card-info">
                             <div class="stat-card-header-row">
-                                <span class="stat-card-number" id="stat-tampered-files" style="color:#FFF;">2</span>
-                                <span class="stat-card-trend trend-crimson" id="stat-trend-alerts">↑ +0</span>
+                                <span class="stat-card-number" id="stat-tampered-files" style="color:#FFF;">0</span>
+                                <span class="stat-card-trend trend-crimson" id="stat-trend-alerts">Alerts</span>
                             </div>
                             <div class="stat-card-label">Tampering Alerts</div>
                         </div>
                     </div>
                     <!-- Hidden alias for backward compatibility -->
-                    <span id="stat-alerts" style="display:none;">2</span>
+                    <span id="stat-alerts" style="display:none;">0</span>
                     <span id="stat-sub-alerts" style="display:none;">Violations Active</span>
                     <svg class="stat-card-sparkline" viewBox="0 0 160 20" fill="none" preserveAspectRatio="none">
                         <path d="M0 8 Q 30 16, 70 6 T 120 14 T 160 8" stroke="#EF4444" stroke-width="2.2" stroke-linecap="round" fill="none"/>
@@ -2135,12 +2135,7 @@
                         </thead>
                         <tbody id="events-tbody">
                             <tr>
-                                <td style="color:var(--text-dim);font-size:12px;">2 min ago</td>
-                                <td>File scanned successfully</td>
-                                <td class="mono" style="color:#FFF;">system.log</td>
-                                <td><span class="activity-status-dot-cell"><span class="dot-green"></span> Verified</span></td>
-                                <td><span class="badge-risk-pill badge-risk-low">Low</span></td>
-                                <td style="text-align:right;"><button class="btn btn-outline btn-sm" style="padding:3px 8px;font-size:11px;">Inspect Diff</button></td>
+                                <td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px">Loading recent security activity...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -2189,7 +2184,7 @@
                     <div class="upload-icon" style="font-size:42px;margin-bottom:10px;">⚡</div>
                     <div class="upload-title" style="font-size:18px;font-weight:700;color:#FFF">Drop File Here or Click to Browse</div>
                     <div class="upload-sub" style="font-size:13px;color:var(--text-muted);margin-top:6px;">Single-Action Scanner: Auto-detects whether to establish baseline or verify against tampering</div>
-                    <div class="upload-limit" style="margin-top:8px;font-size:12px;color:var(--text-dim)">Max 10 MB · Any file type · Instant SHA-256 calculation</div>
+                    <div class="upload-limit" id="smart-upload-limit" style="margin-top:8px;font-size:12px;color:var(--text-dim)">Max 15 MB · Any file type · Direct upload (≤ 4 MB on cloud) or instant WebCrypto SHA-256 verification</div>
                 </div>
 
                 <!-- Selected file info -->
@@ -2691,13 +2686,112 @@
 
     <script>
     // ═══════════════════════════════════════════════════════
-    //  STATE
+    //  STATE & RUNTIME LIMITS
     // ═══════════════════════════════════════════════════════
     let currentFileId = null;
     let currentEventId = null;
     let baselineFile = null;
     let verifyFile = null;
     let demoActive = false;
+
+    window.FIM_RUNTIME = {
+        serverless: false,
+        maxDirectUploadBytes: 4 * 1024 * 1024, // Safe threshold under Vercel's 4.5 MB limit until stats load
+        maxUploadBytes: 15 * 1024 * 1024
+    };
+
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * Safe HTTP + JSON wrapper: never crashes with SyntaxError when proxies/gateways
+     * (like Vercel 413 "Request Entity Too Large" or 502/504 HTML pages) return non-JSON.
+     */
+    async function apiFetchJson(url, options = {}) {
+        const res = await fetch(url, options);
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+        const rawText = await res.text();
+
+        let data = null;
+        if (rawText) {
+            try {
+                data = JSON.parse(rawText);
+            } catch (parseErr) {
+                data = null;
+            }
+        }
+
+        if (data === null) {
+            const plainSnippet = rawText.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
+            let errorMessage = plainSnippet || `Server returned non-JSON response (HTTP ${res.status} ${res.statusText || ''})`;
+            if (res.status === 413) {
+                errorMessage = `Request payload exceeded hosting limit (HTTP 413: ${plainSnippet || 'Request Entity Too Large'}).`;
+            } else if (!contentType.includes('application/json') && !res.ok) {
+                errorMessage = `HTTP ${res.status}: ${errorMessage}`;
+            }
+            return {
+                ok: false,
+                status: res.status,
+                isJson: false,
+                rawText: rawText,
+                data: { error: errorMessage, code: res.status }
+            };
+        }
+
+        return {
+            ok: res.ok,
+            status: res.status,
+            isJson: true,
+            rawText: rawText,
+            data: data
+        };
+    }
+
+    async function acknowledgeEvent(eventId) {
+        try {
+            const resp = await apiFetchJson('/api/events/acknowledge/' + eventId, { method: 'POST' });
+            if (!resp.ok || resp.data?.error) {
+                showToast('Acknowledge Failed', resp.data?.error || 'Could not acknowledge event.', 'error');
+                return;
+            }
+            showToast('Acknowledged', `Incident #${eventId} marked as reviewed.`, 'success');
+            loadEvents();
+            if (document.getElementById('tab-audit')?.style.display !== 'none') {
+                loadEvents(true);
+            }
+        } catch (e) {
+            showToast('Network Error', e.message, 'error');
+        }
+    }
+
+    async function rebaselineAsset(fileId, fileName) {
+        if (!confirm(`Approve and lock the latest observed SHA-256 as the new trusted baseline for '${fileName}'?`)) {
+            return;
+        }
+        try {
+            const resp = await apiFetchJson('/api/assets/rebaseline/' + fileId, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reason: 'Authorized re-baseline via SOC UI' })
+            });
+            if (!resp.ok || resp.data?.error) {
+                showToast('Re-Baseline Failed', resp.data?.error || 'Failed to update baseline.', 'error');
+                return;
+            }
+            showToast('Baseline Updated', resp.data?.message || `'${fileName}' re-baselined cleanly.`, 'success');
+            fetchStats();
+            loadFiles();
+            loadEvents();
+        } catch (e) {
+            showToast('Network Error', e.message, 'error');
+        }
+    }
 
     // ═══════════════════════════════════════════════════════
     //  MOBILE SIDEBAR NAVIGATION
@@ -2904,14 +2998,15 @@
 
     async function populateQuickVerifyDropdown() {
         try {
-            const res = await fetch('/api/files');
-            const files = await res.json();
+            const resp = await apiFetchJson('/api/files');
+            if (!resp.ok) return;
+            const files = Array.isArray(resp.data) ? resp.data : [];
             const sel = document.getElementById('quick-verify-select');
             if (!sel) return;
-            sel.innerHTML = '<option value="">-- Or choose an existing monitored file to verify --</option>';
+            sel.innerHTML = '<option value="">-- Choose an existing monitored file to inspect or verify vault --</option>';
             files.forEach(f => {
                 const opt = document.createElement('option');
-                opt.value = f.file_name;
+                opt.value = String(f.id);
                 opt.textContent = `${f.file_name} (${f.status})`;
                 sel.appendChild(opt);
             });
@@ -2920,22 +3015,25 @@
         }
     }
 
-    function onQuickVerifySelect(fileName) {
-        if (!fileName) return;
-        // Create synthetic File object with same name to test verification
-        const mockFile = new File(["baseline verification check"], fileName, { type: "text/plain" });
-        setVerifyFile(mockFile);
-        document.getElementById('verify-file-name').textContent = '📄 ' + fileName;
-        document.getElementById('verify-file-meta').textContent = 'Selected from registered monitored assets vault';
-        document.getElementById('btn-verify-now').disabled = false;
-        showToast('Asset Selected', `Loaded '${fileName}' for integrity verification. Click 'Verify Integrity Now'.`, 'info');
-    }
-
     async function fetchStats() {
         try {
-            const res = await fetch('/api/stats');
-            const d = await res.json();
+            const resp = await apiFetchJson('/api/stats');
+            if (!resp.ok) return;
+            const d = resp.data || {};
             updateSystemOverview(d);
+
+            if (typeof d.serverless === 'boolean') window.FIM_RUNTIME.serverless = d.serverless;
+            if (typeof d.max_direct_upload_bytes === 'number') window.FIM_RUNTIME.maxDirectUploadBytes = d.max_direct_upload_bytes;
+            if (typeof d.max_upload_bytes === 'number') window.FIM_RUNTIME.maxUploadBytes = d.max_upload_bytes;
+
+            const limitEl = document.getElementById('smart-upload-limit');
+            if (limitEl) {
+                const maxMb = Math.round(window.FIM_RUNTIME.maxUploadBytes / (1024 * 1024));
+                const directMb = Math.round(window.FIM_RUNTIME.maxDirectUploadBytes / (1024 * 1024));
+                limitEl.textContent = window.FIM_RUNTIME.serverless
+                    ? `Max ${maxMb} MB · Direct upload ≤ ${directMb} MB on Vercel, instant WebCrypto SHA-256 verification up to ${maxMb} MB`
+                    : `Max ${maxMb} MB · Any file type · Instant SHA-256 cryptographic calculation`;
+            }
 
             const total = d.total_files || 0;
             const clean = d.clean_files || 0;
@@ -2983,15 +3081,20 @@
                 const search = document.getElementById('audit-search-input')?.value || '';
                 url += `?risk=${encodeURIComponent(risk)}&search=${encodeURIComponent(search)}`;
             }
-            const res = await fetch(url);
-            const data = await res.json();
-
+            const resp = await apiFetchJson(url);
             const tbodyId = forAudit ? 'audit-tbody' : 'events-tbody';
             const cols    = forAudit ? 7 : 6;
             const tbody = document.getElementById(tbodyId);
             if (!tbody) return;
 
-            if (!data || data.length === 0) {
+            if (!resp.ok || !Array.isArray(resp.data)) {
+                const errMsg = escapeHtml(resp.data?.error || 'Could not load activity records.');
+                tbody.innerHTML = `<tr><td colspan="${cols}" style="text-align:center;color:var(--crimson);padding:30px">${errMsg}</td></tr>`;
+                return;
+            }
+            const data = resp.data;
+
+            if (data.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="${cols}" style="text-align:center;color:var(--text-muted);padding:30px">No activity recorded yet. Click 'Start Scan' to verify files.</td></tr>`;
                 return;
             }
@@ -3161,18 +3264,24 @@
     //  SINGLE UNIFIED SHA-256 SCANNER
     // ═══════════════════════════════════════════════════════
     let activeScannerFile = null;
+    let activeScannerSha256 = null;
+    let activeScannerIsBinary = false;
 
     async function onSmartFileSelected() {
         const input = document.getElementById('smart-file-input');
-        const file = input.files[0];
+        const file = input?.files?.[0];
         if (!file) return;
-        setSmartFile(file);
-        // Automatically execute scan on selection
-        await triggerSmartScan();
+        const ok = await setSmartFile(file);
+        if (ok) {
+            await triggerSmartScan();
+        }
     }
 
     async function setSmartFile(file) {
         activeScannerFile = file;
+        activeScannerSha256 = null;
+        activeScannerIsBinary = false;
+
         const info = document.getElementById('smart-file-info');
         if (info) info.classList.add('visible');
         const nameEl = document.getElementById('smart-file-name');
@@ -3180,29 +3289,242 @@
         const metaEl = document.getElementById('smart-file-meta');
         if (metaEl) metaEl.textContent = `${formatBytes(file.size)} · Modified: ${new Date(file.lastModified).toLocaleString()}`;
 
-        const scanBtn = document.getElementById('btn-smart-scan-now');
-        if (scanBtn) scanBtn.disabled = false;
-        const vBtn = document.getElementById('btn-verify-now');
-        if (vBtn) vBtn.disabled = false;
-        const baseBtn = document.getElementById('btn-force-baseline');
-        if (baseBtn) baseBtn.disabled = false;
+        const resBox = document.getElementById('smart-result');
+        if (resBox) resBox.classList.remove('visible');
+        const diffSec = document.getElementById('smart-diff-section');
+        if (diffSec) diffSec.style.display = 'none';
 
-        // Instant WebCrypto SHA-256 Preview
         const preview = document.getElementById('smart-hash-preview');
         if (preview) preview.classList.add('visible');
         const shaEl = document.getElementById('smart-sha256');
-        if (shaEl) shaEl.textContent = '⏳ computing SHA-256...';
         const sizeEl = document.getElementById('smart-size');
         if (sizeEl) sizeEl.textContent = formatBytes(file.size);
 
+        const maxUploadBytes = window.FIM_RUNTIME.maxUploadBytes || (15 * 1024 * 1024);
+        const setButtonsDisabled = (flag) => {
+            ['btn-smart-scan-now', 'btn-verify-now', 'btn-force-baseline'].forEach(id => {
+                const b = document.getElementById(id);
+                if (b) b.disabled = flag;
+            });
+        };
+
+        if (file.size === 0) {
+            if (shaEl) shaEl.textContent = 'Empty file (0 bytes)';
+            setButtonsDisabled(false);
+            return true;
+        }
+
+        if (file.size > maxUploadBytes) {
+            const maxMb = Math.round(maxUploadBytes / (1024 * 1024));
+            if (shaEl) shaEl.textContent = `Exceeds ${maxMb} MB limit`;
+            setButtonsDisabled(true);
+            showResultBox(
+                'smart-result',
+                'error',
+                '⚠ File Exceeds Maximum Scan Limit',
+                `Selected file <strong>${escapeHtml(file.name)}</strong> (${formatBytes(file.size)}) exceeds the maximum supported limit of ${maxMb} MB.`
+            );
+            return false;
+        }
+
+        if (shaEl) shaEl.textContent = '⏳ computing SHA-256...';
+        setButtonsDisabled(true);
+
         try {
             const buffer = await file.arrayBuffer();
-            const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
-            const hashArray = Array.from(new Uint8Array(hashBuffer));
-            const hex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-            if (shaEl) shaEl.textContent = hex;
-        } catch(e) {
-            if (shaEl) shaEl.textContent = 'SHA-256 computed on server';
+            const headView = new Uint8Array(buffer.slice(0, 8192));
+            activeScannerIsBinary = headView.includes(0);
+
+            if (window.crypto && crypto.subtle) {
+                const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+                const hashArray = Array.from(new Uint8Array(hashBuffer));
+                activeScannerSha256 = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+                if (shaEl) shaEl.textContent = activeScannerSha256;
+            } else {
+                if (shaEl) shaEl.textContent = 'WebCrypto unavailable (HTTPS required for files > 4 MB)';
+            }
+        } catch (e) {
+            if (shaEl) shaEl.textContent = 'Error reading local file bytes';
+            showResultBox('smart-result', 'error', '❌ Local File Read Error', escapeHtml(e.message));
+            return false;
+        }
+
+        setButtonsDisabled(false);
+        return true;
+    }
+
+    async function sendScanPayload(endpoint, hashFallbackEndpoint) {
+        const file = activeScannerFile;
+        if (!file) return null;
+
+        const maxUploadBytes = window.FIM_RUNTIME.maxUploadBytes || (15 * 1024 * 1024);
+        const maxDirectBytes = window.FIM_RUNTIME.maxDirectUploadBytes || (4 * 1024 * 1024);
+
+        if (file.size > maxUploadBytes) {
+            const maxMb = Math.round(maxUploadBytes / (1024 * 1024));
+            return {
+                ok: false,
+                status: 413,
+                data: { error: `File '${file.name}' (${formatBytes(file.size)}) exceeds maximum allowed size (${maxMb} MB).` }
+            };
+        }
+
+        const sendHashManifest = async () => {
+            if (!activeScannerSha256) {
+                return {
+                    ok: false,
+                    status: 413,
+                    data: {
+                        error: `File (${formatBytes(file.size)}) exceeds the 4 MB serverless request limit and browser WebCrypto SHA-256 is unavailable in this context.`
+                    }
+                };
+            }
+            return await apiFetchJson(hashFallbackEndpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    file_name: file.name,
+                    file_size: file.size,
+                    sha256: activeScannerSha256,
+                    is_binary: activeScannerIsBinary,
+                    last_modified: file.lastModified
+                })
+            });
+        };
+
+        // Files above serverless direct body ceiling (> 4 MB) automatically use verified WebCrypto SHA-256 manifest
+        if (file.size > maxDirectBytes) {
+            return await sendHashManifest();
+        }
+
+        const form = new FormData();
+        form.append('file', file);
+        const resp = await apiFetchJson(endpoint, { method: 'POST', body: form });
+
+        // If gateway unexpectedly returned HTTP 413 (e.g. multipart overhead near limit), transparently verify via SHA-256 manifest
+        if (resp.status === 413 && activeScannerSha256 && file.size <= maxUploadBytes) {
+            return await sendHashManifest();
+        }
+        return resp;
+    }
+
+    function renderScanOutcome(resp, actionLabel) {
+        const d = resp.data || {};
+        const fname = escapeHtml(d.file_name || activeScannerFile?.name || 'Unknown File');
+        const scannedAt = d.scanned_at ? new Date(d.scanned_at).toLocaleString() : new Date().toLocaleString();
+        const modeLabel = d.verification_mode === 'hash_manifest'
+            ? 'SHA-256 Hash Manifest (Serverless Safe)'
+            : 'Full File Upload Verification';
+        const diffSec = document.getElementById('smart-diff-section');
+
+        if (resp.status === 404 || d.status === 'UNVERIFIED') {
+            showResultBox('smart-result', 'warning', '⚠️ UNVERIFIED (NO BASELINE)',
+                `<strong>${fname}</strong> — No trusted baseline exists.<br>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
+                    <strong>Baseline Status:</strong> MISSING · <strong>Result:</strong> UNVERIFIED · <strong>Checked:</strong> ${escapeHtml(scannedAt)}<br>
+                    ${d.sha256 ? `<span class="mono" style="color:var(--cyan)">SHA-256: ${escapeHtml(d.sha256)}</span><br>` : ''}
+                    To register this file, click <strong>🛡️ Establish / Update Baseline</strong>.
+                </div>`);
+            return;
+        }
+
+        if (!resp.ok || d.error) {
+            showResultBox('smart-result', 'error', `❌ ${escapeHtml(actionLabel)} Error (HTTP ${resp.status})`, escapeHtml(d.error || 'Request failed.'));
+            return;
+        }
+
+        if (d.action === 'BASELINED' && d.status === 'BASELINED') {
+            showResultBox('smart-result', 'success', '🛡️ ASSET REGISTERED & BASELINED',
+                `<strong>${fname}</strong> baseline saved persistently.<br>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
+                    <strong>Baseline Status:</strong> ${escapeHtml(d.baseline_status || 'TRUSTED')} · <strong>Mode:</strong> ${escapeHtml(modeLabel)} · <strong>Timestamp:</strong> ${escapeHtml(scannedAt)}
+                </div>
+                <div class="mono" style="font-size:12px;color:var(--cyan);margin-top:4px;word-break:break-all;">SHA-256: ${escapeHtml(d.sha256)}</div>`);
+            fetchStats();
+            loadFiles();
+            populateQuickVerifyDropdown();
+            return;
+        }
+
+        if (d.action === 'BASELINED' && d.re_baselined !== undefined) {
+            const titleText = d.re_baselined ? '🛡️ TRUSTED BASELINE UPDATED' : '🛡️ TRUSTED BASELINE ESTABLISHED';
+            showResultBox('smart-result', 'success', titleText,
+                `<strong>${fname}</strong> cryptographic baseline stored persistently.<br>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
+                    <strong>Baseline Status:</strong> TRUSTED · <strong>Mode:</strong> ${escapeHtml(modeLabel)} · <strong>Timestamp:</strong> ${escapeHtml(scannedAt)}
+                </div>
+                <div class="mono" style="font-size:12px;color:var(--cyan);margin-top:4px;word-break:break-all;">SHA-256: ${escapeHtml(d.sha256)}</div>`);
+            fetchStats();
+            loadFiles();
+            populateQuickVerifyDropdown();
+            return;
+        }
+
+        if (d.status === 'CLEAN' || d.status === 'UNCHANGED') {
+            showResultBox('smart-result', 'success', '✅ UNCHANGED (INTEGRITY VERIFIED)',
+                `<strong>${fname}</strong> — SHA-256 hash matches trusted baseline exactly. Baseline preserved.<br>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
+                    <strong>Baseline Status:</strong> TRUSTED · <strong>Mode:</strong> ${escapeHtml(modeLabel)} · <strong>Timestamp:</strong> ${escapeHtml(scannedAt)}
+                </div>
+                <div class="mono" style="font-size:12px;color:var(--emerald);margin-top:4px;word-break:break-all;">SHA-256: ${escapeHtml(d.sha256)}</div>`);
+            fetchStats();
+            loadFiles();
+            return;
+        }
+
+        if (d.status === 'MODIFIED') {
+            showResultBox('smart-result', 'warning', '🚨 MODIFIED (TAMPERING DETECTED!)',
+                `<strong>${fname}</strong> — ${escapeHtml(d.diff_summary || 'Cryptographic SHA-256 mismatch')}<br>
+                Risk: <strong style="color:var(--crimson)">${escapeHtml(d.risk_level)} (${d.risk_score}/100)</strong> · <strong>Baseline Preserved:</strong> Yes (not overwritten)<br>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
+                    <strong>Mode:</strong> ${escapeHtml(modeLabel)} · <strong>Timestamp:</strong> ${escapeHtml(scannedAt)}<br>
+                    ${d.baseline_sha256 ? `<span class="mono">Baseline SHA-256: ${escapeHtml(d.baseline_sha256)}</span><br>` : ''}
+                    ${d.sha256 ? `<span class="mono" style="color:var(--crimson)">Current SHA-256:  ${escapeHtml(d.sha256)}</span>` : ''}
+                </div>`);
+
+            if (diffSec) {
+                diffSec.style.display = 'block';
+                const diffBox = document.getElementById('smart-diff-box');
+                if (diffBox && d.raw_diff) {
+                    diffBox.innerHTML = d.raw_diff.split('\n').map(l => {
+                        const safe = escapeHtml(l);
+                        if (l.startsWith('+')) return `<span class="diff-add">${safe}</span>`;
+                        if (l.startsWith('-')) return `<span class="diff-del">${safe}</span>`;
+                        return `<span class="diff-ctx">${safe}</span>`;
+                    }).join('');
+                }
+
+                const hBox = document.getElementById('smart-heuristics-box');
+                if (hBox) {
+                    let hHtml = `<div><strong>Risk Level:</strong> <span class="badge badge-${(d.risk_level||'low').toLowerCase()}">${escapeHtml(d.risk_level)} — ${d.risk_score}/100</span></div>`;
+                    if (d.triggered_rules && d.triggered_rules.length > 0) {
+                        hHtml += '<div style="margin-top:8px"><strong>Triggered Security Rules:</strong></div>';
+                        hHtml += d.triggered_rules.map(r => `
+                            <div style="margin-top:6px;border-left:3px solid var(--crimson);padding-left:10px">
+                                <span style="color:var(--crimson);font-weight:700">${escapeHtml(r.rule_name)}</span> <span class="badge badge-${(r.category||'high').toLowerCase()}">${escapeHtml(r.category)}</span>
+                                <div style="color:var(--text-muted);font-size:12px;margin-top:2px">${escapeHtml(r.description)}</div>
+                            </div>`).join('');
+                    }
+                    hBox.innerHTML = hHtml;
+                }
+
+                if (d.event_id) {
+                    const rBtn = document.getElementById('btn-smart-view-report');
+                    if (rBtn) {
+                        rBtn.style.display = 'inline-flex';
+                        rBtn.onclick = () => viewReport(d.event_id);
+                    }
+                    const dBtn = document.getElementById('btn-smart-download-report');
+                    if (dBtn) {
+                        dBtn.style.display = 'inline-flex';
+                        dBtn.onclick = () => downloadReport(d.event_id);
+                    }
+                }
+            }
+
+            fetchStats();
+            loadFiles();
+            loadEvents();
         }
     }
 
@@ -3220,77 +3542,10 @@
         if (diffSec) diffSec.style.display = 'none';
 
         try {
-            const form = new FormData();
-            form.append('file', activeScannerFile);
-            const res = await fetch('/api/smart_scan', { method: 'POST', body: form });
-            const d = await res.json();
-
-            if (d.error) {
-                showResultBox('smart-result', 'error', '❌ Scan Error', d.error);
-            } else if (d.action === 'BASELINED') {
-                showResultBox('smart-result', 'success', '🛡️ ASSET REGISTERED & BASELINED',
-                    `<strong>${d.file_name}</strong> was registered in the cryptographic vault.<br>
-                    <span class="mono" style="font-size:12px;color:var(--cyan)">SHA-256: ${d.sha256}</span>`);
-                fetchStats();
-                loadFiles();
-                populateQuickVerifyDropdown();
-            } else if (d.status === 'CLEAN' || d.status === 'UNCHANGED') {
-                showResultBox('smart-result', 'success', '✅ INTEGRITY VERIFIED (CLEAN)',
-                    `<strong>${d.file_name}</strong> — SHA-256 hash matches baseline perfectly. No tampering detected.<br>
-                    <span class="mono" style="font-size:12px;color:var(--emerald)">SHA-256: ${d.sha256}</span>`);
-                fetchStats();
-            } else if (d.status === 'MODIFIED') {
-                showResultBox('smart-result', 'warning', '🚨 TAMPERING DETECTED!',
-                    `<strong>${d.file_name}</strong> — ${d.diff_summary || 'Cryptographic SHA-256 mismatch'}<br>
-                    Risk: <strong style="color:var(--crimson)">${d.risk_level} (${d.risk_score}/100)</strong><br>
-                    <span style="font-size:12px;color:var(--emerald)">📲 Real-time notification dispatched to Telegram / Discord!</span>`);
-
-                // Show inline diff
-                if (diffSec) {
-                    diffSec.style.display = 'block';
-                    const diffBox = document.getElementById('smart-diff-box');
-                    if (diffBox && d.raw_diff) {
-                        diffBox.innerHTML = d.raw_diff.split('\n').map(l => {
-                            const safe = l.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-                            if (l.startsWith('+')) return `<span class="diff-add">${safe}</span>`;
-                            if (l.startsWith('-')) return `<span class="diff-del">${safe}</span>`;
-                            return `<span class="diff-ctx">${safe}</span>`;
-                        }).join('');
-                    }
-
-                    const hBox = document.getElementById('smart-heuristics-box');
-                    if (hBox) {
-                        let hHtml = `<div><strong>Risk Level:</strong> <span class="badge badge-${(d.risk_level||'low').toLowerCase()}">${d.risk_level} — ${d.risk_score}/100</span></div>`;
-                        if (d.triggered_rules && d.triggered_rules.length > 0) {
-                            hHtml += '<div style="margin-top:8px"><strong>Triggered Security Rules:</strong></div>';
-                            hHtml += d.triggered_rules.map(r => `
-                                <div style="margin-top:6px;border-left:3px solid var(--crimson);padding-left:10px">
-                                    <span style="color:var(--crimson);font-weight:700">${r.rule_name}</span> <span class="badge badge-${(r.category||'high').toLowerCase()}">${r.category}</span>
-                                    <div style="color:var(--text-muted);font-size:12px;margin-top:2px">${r.description}</div>
-                                </div>`).join('');
-                        }
-                        hBox.innerHTML = hHtml;
-                    }
-
-                    if (d.event_id) {
-                        const rBtn = document.getElementById('btn-smart-view-report');
-                        if (rBtn) {
-                            rBtn.style.display = 'inline-flex';
-                            rBtn.onclick = () => viewReport(d.event_id);
-                        }
-                        const dBtn = document.getElementById('btn-smart-download-report');
-                        if (dBtn) {
-                            dBtn.style.display = 'inline-flex';
-                            dBtn.onclick = () => downloadReport(d.event_id);
-                        }
-                    }
-                }
-
-                fetchStats();
-                loadEvents();
-            }
-        } catch(e) {
-            showResultBox('smart-result', 'error', 'Network Error', e.message);
+            const resp = await sendScanPayload('/api/smart_scan', '/api/hash_scan');
+            if (resp) renderScanOutcome(resp, 'Scan');
+        } catch (e) {
+            showResultBox('smart-result', 'error', 'Scan Error', escapeHtml(e.message));
         } finally {
             if (scanBtn) {
                 scanBtn.disabled = false;
@@ -3314,72 +3569,10 @@
         if (diffSec) diffSec.style.display = 'none';
 
         try {
-            const form = new FormData();
-            form.append('file', activeScannerFile);
-            const res = await fetch('/api/upload_verify', { method: 'POST', body: form });
-            const d = await res.json();
-
-            if (res.status === 404 || d.status === 'UNVERIFIED') {
-                showResultBox('smart-result', 'warning', '⚠️ UNVERIFIED (NO BASELINE)',
-                    `<strong>${d.file_name || activeScannerFile.name}</strong> — No trusted baseline exists.<br>
-                    <span style="font-size:12px;color:var(--text-muted)">To verify this file, first click <strong>🛡️ Establish / Update Baseline</strong>.</span>`);
-            } else if (d.error) {
-                showResultBox('smart-result', 'error', '❌ Verification Error', d.error);
-            } else if (d.status === 'CLEAN' || d.status === 'UNCHANGED') {
-                showResultBox('smart-result', 'success', '✅ UNCHANGED (INTEGRITY VERIFIED)',
-                    `<strong>${d.file_name}</strong> — SHA-256 hash matches trusted baseline perfectly. No tampering detected.<br>
-                    <span class="mono" style="font-size:12px;color:var(--emerald)">SHA-256: ${d.sha256}</span>`);
-                fetchStats();
-            } else if (d.status === 'MODIFIED') {
-                showResultBox('smart-result', 'warning', '🚨 MODIFIED (TAMPERING DETECTED!)',
-                    `<strong>${d.file_name}</strong> — ${d.diff_summary || 'Cryptographic SHA-256 mismatch'}<br>
-                    Risk: <strong style="color:var(--crimson)">${d.risk_level} (${d.risk_score}/100)</strong><br>
-                    <span style="font-size:12px;color:var(--emerald)">📲 Real-time notification dispatched to Telegram / Discord!</span>`);
-
-                if (diffSec) {
-                    diffSec.style.display = 'block';
-                    const diffBox = document.getElementById('smart-diff-box');
-                    if (diffBox && d.raw_diff) {
-                        diffBox.innerHTML = d.raw_diff.split('\n').map(l => {
-                            const safe = l.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-                            if (l.startsWith('+')) return `<span class="diff-add">${safe}</span>`;
-                            if (l.startsWith('-')) return `<span class="diff-del">${safe}</span>`;
-                            return `<span class="diff-ctx">${safe}</span>`;
-                        }).join('');
-                    }
-
-                    const hBox = document.getElementById('smart-heuristics-box');
-                    if (hBox) {
-                        let hHtml = `<div><strong>Risk Level:</strong> <span class="badge badge-${(d.risk_level||'low').toLowerCase()}">${d.risk_level} — ${d.risk_score}/100</span></div>`;
-                        if (d.triggered_rules && d.triggered_rules.length > 0) {
-                            hHtml += '<div style="margin-top:8px"><strong>Triggered Security Rules:</strong></div>';
-                            hHtml += d.triggered_rules.map(r => `
-                                <div style="margin-top:6px;border-left:3px solid var(--crimson);padding-left:10px">
-                                    <span style="color:var(--crimson);font-weight:700">${r.rule_name}</span> <span class="badge badge-${(r.category||'high').toLowerCase()}">${r.category}</span>
-                                    <div style="color:var(--text-muted);font-size:12px;margin-top:2px">${r.description}</div>
-                                </div>`).join('');
-                        }
-                        hBox.innerHTML = hHtml;
-                    }
-
-                    if (d.event_id) {
-                        const rBtn = document.getElementById('btn-smart-view-report');
-                        if (rBtn) {
-                            rBtn.style.display = 'inline-flex';
-                            rBtn.onclick = () => viewReport(d.event_id);
-                        }
-                        const dBtn = document.getElementById('btn-smart-download-report');
-                        if (dBtn) {
-                            dBtn.style.display = 'inline-flex';
-                            dBtn.onclick = () => downloadReport(d.event_id);
-                        }
-                    }
-                }
-                fetchStats();
-                loadEvents();
-            }
-        } catch(e) {
-            showResultBox('smart-result', 'error', 'Network Error', e.message);
+            const resp = await sendScanPayload('/api/upload_verify', '/api/hash_verify');
+            if (resp) renderScanOutcome(resp, 'Verification');
+        } catch (e) {
+            showResultBox('smart-result', 'error', 'Verification Error', escapeHtml(e.message));
         } finally {
             if (vBtn) {
                 vBtn.disabled = false;
@@ -3394,31 +3587,19 @@
         const baseBtn = document.getElementById('btn-force-baseline');
         if (baseBtn) {
             baseBtn.disabled = true;
-            baseBtn.innerHTML = '<span class="spinner"></span> Updating Baseline...';
+            baseBtn.innerHTML = '<span class="spinner"></span> Saving Baseline...';
         }
         showProgress('smart-progress', true);
 
         try {
-            const form = new FormData();
-            form.append('file', activeScannerFile);
-            const res = await fetch('/api/upload_baseline', { method: 'POST', body: form });
-            const d = await res.json();
-            if (d.error) {
-                showResultBox('smart-result', 'error', 'Error', d.error);
-            } else {
-                showResultBox('smart-result', 'success', '🛡️ BASELINE UPDATED',
-                    `<strong>${d.file_name}</strong> baseline was updated successfully.<br>
-                    <span class="mono" style="font-size:12px;color:var(--cyan)">New SHA-256: ${d.sha256}</span>`);
-                fetchStats();
-                loadFiles();
-                populateQuickVerifyDropdown();
-            }
-        } catch(e) {
-            showResultBox('smart-result', 'error', 'Network Error', e.message);
+            const resp = await sendScanPayload('/api/upload_baseline', '/api/hash_baseline');
+            if (resp) renderScanOutcome(resp, 'Baseline Registration');
+        } catch (e) {
+            showResultBox('smart-result', 'error', 'Baseline Error', escapeHtml(e.message));
         } finally {
             if (baseBtn) {
                 baseBtn.disabled = false;
-                baseBtn.innerHTML = '🛡️ Force Re-Baseline';
+                baseBtn.innerHTML = '🛡️ Establish / Update Baseline';
             }
             showProgress('smart-progress', false);
         }
@@ -3426,6 +3607,8 @@
 
     function clearSmartForm() {
         activeScannerFile = null;
+        activeScannerSha256 = null;
+        activeScannerIsBinary = false;
         const input = document.getElementById('smart-file-input');
         if (input) input.value = '';
         const info = document.getElementById('smart-file-info');
@@ -3444,13 +3627,34 @@
         if (baseBtn) baseBtn.disabled = true;
     }
 
-    function onQuickVerifySelect(fileName) {
-        if (!fileName) return;
-        const mockFile = new File(["baseline verification check"], fileName, { type: "text/plain" });
-        setSmartFile(mockFile);
-        document.getElementById('smart-file-name').textContent = '📄 ' + fileName;
-        document.getElementById('smart-file-meta').textContent = 'Selected from registered monitored assets vault';
-        showToast('Asset Selected', `Loaded '${fileName}'. Click 'Scan & Verify Integrity' to test.`, 'info');
+    async function onQuickVerifySelect(fileIdStr) {
+        if (!fileIdStr) return;
+        const fileId = parseInt(fileIdStr, 10);
+        if (isNaN(fileId)) return;
+
+        // Clear any synthetic file state and show authentic baseline metadata from vault
+        clearSmartForm();
+        try {
+            const resp = await apiFetchJson('/api/verify/' + fileId, { method: 'POST' });
+            const d = resp.data || {};
+            if (!resp.ok || d.error) {
+                showResultBox('smart-result', 'error', '❌ Vault Check Error', escapeHtml(d.error || 'Could not inspect asset.'));
+                return;
+            }
+            const statusType = d.status === 'MODIFIED' ? 'warning' : 'success';
+            const statusHeading = d.status === 'MODIFIED' ? '🚨 VAULT ASSET STATUS: MODIFIED' : '✅ VAULT ASSET STATUS: UNCHANGED';
+            showResultBox(
+                'smart-result',
+                statusType,
+                statusHeading,
+                `<strong>${escapeHtml(d.file_name)}</strong> — ${escapeHtml(d.message)}<br>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">To verify a modified local copy from your computer, drop or select the actual local file in the scanner above.</div>`
+            );
+            fetchStats();
+            loadFiles();
+        } catch (e) {
+            showResultBox('smart-result', 'error', 'Vault Verification Error', escapeHtml(e.message));
+        }
     }
 
     // ═══════════════════════════════════════════════════════
@@ -3535,9 +3739,13 @@
 
     async function loadFiles() {
         try {
-            const res = await fetch('/api/files');
-            const data = await res.json();
-            allLoadedAssets = data || [];
+            const resp = await apiFetchJson('/api/files');
+            if (!resp.ok || !Array.isArray(resp.data)) {
+                const tbody = document.getElementById('files-tbody');
+                if (tbody) tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--crimson);padding:30px">${escapeHtml(resp.data?.error || 'Failed to load monitored assets.')}</td></tr>`;
+                return;
+            }
+            allLoadedAssets = resp.data;
             renderAssetsTable(allLoadedAssets);
         } catch(e) { console.error('Files:', e); }
     }
@@ -3652,16 +3860,26 @@
     function onDragLeave(mode) {
         document.getElementById(`upload-zone-${mode}`).classList.remove('drag-over');
     }
-    function onDrop(e, mode) {
+    async function onDrop(e, mode) {
         e.preventDefault();
-        document.getElementById(`upload-zone-${mode}`).classList.remove('drag-over');
-        const file = e.dataTransfer.files[0];
+        const zone = document.getElementById(`upload-zone-${mode}`);
+        if (zone) zone.classList.remove('drag-over');
+        const file = e.dataTransfer?.files?.[0];
         if (!file) return;
-        if (mode === 'baseline') {
-            document.getElementById('baseline-file-input').files = e.dataTransfer.files;
+        if (mode === 'smart') {
+            const smartInput = document.getElementById('smart-file-input');
+            if (smartInput) {
+                try { smartInput.files = e.dataTransfer.files; } catch(_) {}
+            }
+            const ok = await setSmartFile(file);
+            if (ok) await triggerSmartScan();
+        } else if (mode === 'baseline') {
+            const bi = document.getElementById('baseline-file-input');
+            if (bi) bi.files = e.dataTransfer.files;
             setBaselineFile(file);
         } else {
-            document.getElementById('verify-file-input').files = e.dataTransfer.files;
+            const vi = document.getElementById('verify-file-input');
+            if (vi) vi.files = e.dataTransfer.files;
             setVerifyFile(file);
         }
     }
@@ -3862,11 +4080,8 @@
     async function inspectDiff(fileId, eventId) {
         currentFileId = fileId;
         currentEventId = eventId || null;
-        // Switch to diff tab
-        document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
-        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-        document.getElementById('tab-diff').classList.add('active');
-        document.querySelectorAll('.nav-btn').forEach(b => { if (b.textContent.includes('Change Analysis')) b.classList.add('active'); });
+        // Navigate properly to Integrity Scan -> Change Analysis & Diff
+        showTab('diff');
 
         // Sync dropdown if fileId present
         const assetSelect = document.getElementById('diff-asset-select');
@@ -3877,11 +4092,11 @@
         document.getElementById('diff-content-box').textContent = 'Computing granular diff against vault baseline...';
         try {
             const url = eventId ? ('/api/diff/event/' + eventId) : ('/api/diff/' + fileId);
-            const res = await fetch(url);
-            const d = await res.json();
+            const resp = await apiFetchJson(url);
+            const d = resp.data || {};
             updateSystemOverview(d);
-            if (d.error) {
-                document.getElementById('diff-content-box').textContent = 'Error: ' + d.error;
+            if (!resp.ok || d.error) {
+                document.getElementById('diff-content-box').textContent = 'Error: ' + (d.error || 'Could not load diff.');
                 return;
             }
 
@@ -4206,20 +4421,20 @@
         btn.disabled = true;
         btn.innerHTML = '<span class="spinner"></span> Seeding demo data...';
         try {
-            const res = await fetch('/api/demo/seed', { method: 'POST' });
-            const d = await res.json();
+            const resp = await apiFetchJson('/api/demo/seed', { method: 'POST' });
+            const d = resp.data || {};
             updateSystemOverview(d);
             if (d.success) {
                 demoActive = true;
-                document.getElementById('demo-banner').classList.add('active');
+                document.getElementById('demo-banner')?.classList.add('active');
                 document.body.classList.add('demo-active');
-                document.getElementById('demo-nav-btn').classList.add('active');
+                document.getElementById('demo-nav-btn')?.classList.add('active');
                 showResultBox('demo-result', 'success', '🎭 Demo Mode Active',
                     `Seeded ${d.seeded.length} sample files. Navigate to Dashboard to see tamper events!`);
                 fetchStats();
                 loadEvents();
             } else {
-                showResultBox('demo-result', 'error', 'Error', JSON.stringify(d));
+                showResultBox('demo-result', 'error', 'Error', escapeHtml(d.error || JSON.stringify(d)));
             }
         } catch(e) {
             showResultBox('demo-result', 'error', 'Error', e.message);
@@ -4251,9 +4466,9 @@
 
     function exitDemo() {
         demoActive = false;
-        document.getElementById('demo-banner').classList.remove('active');
+        document.getElementById('demo-banner')?.classList.remove('active');
         document.body.classList.remove('demo-active');
-        document.getElementById('demo-nav-btn').classList.remove('active');
+        document.getElementById('demo-nav-btn')?.classList.remove('active');
     }
 
     // ═══════════════════════════════════════════════════════
