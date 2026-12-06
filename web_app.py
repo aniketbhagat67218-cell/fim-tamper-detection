@@ -18,6 +18,7 @@ import tempfile
 import logging
 from threading import Timer
 from pathlib import Path
+from typing import Optional, Tuple
 from datetime import datetime, timezone
 from flask import Flask, render_template, jsonify, request, send_from_directory, Response, session, make_response
 from werkzeug.utils import secure_filename
@@ -127,7 +128,7 @@ def _monitor_running() -> bool:
     return bool(monitor and getattr(monitor, "is_running", False))
 
 
-def _hash_bytes(data: bytes) -> tuple[str, str]:
+def _hash_bytes(data: bytes) -> Tuple[str, str]:
     """Compute SHA-256 and SHA-3-256 from raw bytes in one pass."""
     h256 = hashlib.sha256()
     h3 = hashlib.sha3_256()

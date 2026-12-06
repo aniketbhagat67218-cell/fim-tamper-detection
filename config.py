@@ -29,7 +29,8 @@ if IS_SERVERLESS:
     if src_db.exists() and not DB_PATH.exists():
         import shutil
         try:
-            shutil.copy2(src_db, DB_PATH)
+            shutil.copyfile(src_db, DB_PATH)
+            os.chmod(DB_PATH, 0o644)
         except Exception:
             pass
 
@@ -40,7 +41,7 @@ if IS_SERVERLESS:
         try:
             for snap in src_vault.iterdir():
                 if snap.is_file() and not (VAULT_DIR / snap.name).exists():
-                    shutil.copy2(snap, VAULT_DIR / snap.name)
+                    shutil.copyfile(snap, VAULT_DIR / snap.name)
         except Exception:
             pass
 else:

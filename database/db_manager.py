@@ -233,9 +233,29 @@ class DBManager:
                 ai_summary TEXT,
                 timestamp TEXT NOT NULL,
                 user_id TEXT DEFAULT 'default_user',
-                is_demo INTEGER DEFAULT 0
+                is_demo INTEGER DEFAULT 0,
+                hostname TEXT DEFAULT 'Localhost',
+                is_acknowledged INTEGER DEFAULT 0,
+                acknowledged_at TEXT
             );
             """)
+
+            # Non-destructive column migrations for existing PostgreSQL / Supabase databases
+            for alter_stmt in [
+                "ALTER TABLE monitored_files ADD COLUMN IF NOT EXISTS user_id TEXT DEFAULT 'default_user';",
+                "ALTER TABLE monitored_files ADD COLUMN IF NOT EXISTS is_demo INTEGER DEFAULT 0;",
+                "ALTER TABLE baseline_snapshots ADD COLUMN IF NOT EXISTS snapshot_content TEXT;",
+                "ALTER TABLE event_history ADD COLUMN IF NOT EXISTS user_id TEXT DEFAULT 'default_user';",
+                "ALTER TABLE event_history ADD COLUMN IF NOT EXISTS is_demo INTEGER DEFAULT 0;",
+                "ALTER TABLE event_history ADD COLUMN IF NOT EXISTS raw_diff TEXT;",
+                "ALTER TABLE event_history ADD COLUMN IF NOT EXISTS hostname TEXT DEFAULT 'Localhost';",
+                "ALTER TABLE event_history ADD COLUMN IF NOT EXISTS is_acknowledged INTEGER DEFAULT 0;",
+                "ALTER TABLE event_history ADD COLUMN IF NOT EXISTS acknowledged_at TEXT;",
+            ]:
+                try:
+                    cursor.execute(alter_stmt)
+                except Exception:
+                    pass
 
             cursor.execute("""
             CREATE TABLE IF NOT EXISTS report_metadata (
