@@ -1766,6 +1766,109 @@
         .badge-risk-high { background: rgba(239, 68, 68, 0.12); color: #EF4444; }
         .badge-risk-info { background: rgba(56, 189, 248, 0.12); color: #38BDF8; }
 
+        /* SIDE-BY-SIDE BASELINE COMPARISON PANEL */
+        .baseline-compare-panel {
+            display: none;
+            margin-top: 16px;
+            background: rgba(9, 15, 31, 0.92);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 12px;
+            padding: 18px 20px;
+        }
+        .baseline-compare-panel.visible { display: block; }
+        .compare-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .compare-meta-group {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .compare-title-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .compare-status-pill {
+            padding: 3px 12px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+        }
+        .cmp-unchanged { background: rgba(16, 185, 129, 0.16); color: #10B981; border: 1px solid rgba(16, 185, 129, 0.45); }
+        .cmp-modified { background: rgba(239, 68, 68, 0.16); color: #EF4444; border: 1px solid rgba(239, 68, 68, 0.45); }
+        .cmp-unverified { background: rgba(245, 158, 11, 0.16); color: #F59E0B; border: 1px solid rgba(245, 158, 11, 0.45); }
+        .cmp-baselined { background: rgba(56, 189, 248, 0.16); color: #38BDF8; border: 1px solid rgba(56, 189, 248, 0.45); }
+        .compare-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+        @media (max-width: 768px) {
+            .compare-grid { grid-template-columns: 1fr; }
+        }
+        .compare-box {
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 14px 16px;
+        }
+        .compare-box.match { border-color: rgba(16, 185, 129, 0.35); }
+        .compare-box.mismatch { border-color: rgba(239, 68, 68, 0.4); }
+        .compare-box.missing { border-color: rgba(245, 158, 11, 0.4); }
+        .compare-box-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+        .compare-hash-box {
+            font-family: 'JetBrains Mono', 'Consolas', monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            word-break: break-all;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 6px;
+            padding: 10px 12px;
+            color: var(--cyan);
+            margin-bottom: 8px;
+        }
+        .compare-box-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .compare-note {
+            margin-top: 12px;
+            font-size: 12px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border-left: 3px solid var(--cyan);
+            color: var(--text-main);
+        }
+
     </style>
 </head>
 <body>
@@ -2144,7 +2247,7 @@
                     <input type="file" id="smart-file-input" onchange="onSmartFileSelected()" style="position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;z-index:10;">
                     <div class="upload-icon" style="font-size:42px;margin-bottom:10px;">⚡</div>
                     <div class="upload-title" style="font-size:18px;font-weight:700;color:#FFF">Drop File Here or Click to Browse</div>
-                    <div class="upload-sub" style="font-size:13px;color:var(--text-muted);margin-top:6px;">Single-Action Scanner: Auto-detects whether to establish baseline or verify against tampering</div>
+                    <div class="upload-sub" style="font-size:13px;color:var(--text-muted);margin-top:6px;">Select a file to compute its SHA-256 hash, then choose Verify Against Baseline, Establish Baseline, or 1-Click Smart Scan</div>
                     <div class="upload-limit" id="smart-upload-limit" style="margin-top:8px;font-size:12px;color:var(--text-dim)">Max 15 MB · Any file type · Direct upload (≤ 4 MB on cloud) or instant WebCrypto SHA-256 verification</div>
                 </div>
 
@@ -2163,6 +2266,47 @@
 
                 <!-- Result Box -->
                 <div class="result-box" id="smart-result" style="margin-top:16px;"></div>
+
+                <!-- Side-by-Side Baseline vs Current File Comparison Panel -->
+                <div class="baseline-compare-panel" id="baseline-comparison-panel">
+                    <div class="compare-header">
+                        <div class="compare-meta-group">
+                            <div class="compare-title-row">
+                                <span style="font-size:13px;font-weight:700;color:#FFF;">Cryptographic Baseline Comparison</span>
+                                <span class="compare-status-pill cmp-unverified" id="cmp-outcome-badge">UNVERIFIED</span>
+                            </div>
+                            <div style="font-size:12px;color:var(--text-muted);">
+                                File: <strong id="cmp-filename" style="color:#FFF;">—</strong>
+                            </div>
+                        </div>
+                        <div style="text-align:right;font-size:12px;color:var(--text-muted);">
+                            <div>Last Verification</div>
+                            <strong id="cmp-timestamp" style="color:var(--text-main);">—</strong>
+                        </div>
+                    </div>
+
+                    <div class="compare-grid">
+                        <div class="compare-box" id="cmp-baseline-box">
+                            <div class="compare-box-header">
+                                <span>Saved Trusted Baseline SHA-256</span>
+                                <button type="button" class="btn btn-outline btn-sm" id="btn-copy-baseline-hash" onclick="copyHash(document.getElementById('cmp-baseline-sha256').dataset.hash || '')" style="padding:2px 8px;font-size:10px;display:none;">Copy</button>
+                            </div>
+                            <div class="compare-hash-box" id="cmp-baseline-sha256" data-hash="">No trusted baseline exists</div>
+                            <div class="compare-box-sub" id="cmp-baseline-meta">Baseline Status: —</div>
+                        </div>
+
+                        <div class="compare-box" id="cmp-current-box">
+                            <div class="compare-box-header">
+                                <span>Current File SHA-256</span>
+                                <button type="button" class="btn btn-outline btn-sm" id="btn-copy-current-hash" onclick="copyHash(document.getElementById('cmp-current-sha256').dataset.hash || '')" style="padding:2px 8px;font-size:10px;display:none;">Copy</button>
+                            </div>
+                            <div class="compare-hash-box" id="cmp-current-sha256" data-hash="">—</div>
+                            <div class="compare-box-sub" id="cmp-current-meta">File Size: —</div>
+                        </div>
+                    </div>
+
+                    <div class="compare-note" id="cmp-note" style="display:none;"></div>
+                </div>
 
                 <!-- Inline Diff for Tampering -->
                 <div id="smart-diff-section" style="display:none;margin-top:18px;">
@@ -3232,10 +3376,7 @@
         const input = document.getElementById('smart-file-input');
         const file = input?.files?.[0];
         if (!file) return;
-        const ok = await setSmartFile(file);
-        if (ok) {
-            await triggerSmartScan();
-        }
+        await setSmartFile(file);
     }
 
     async function setSmartFile(file) {
@@ -3252,6 +3393,8 @@
 
         const resBox = document.getElementById('smart-result');
         if (resBox) resBox.classList.remove('visible');
+        const cmpPanel = document.getElementById('baseline-comparison-panel');
+        if (cmpPanel) cmpPanel.classList.remove('visible');
         const diffSec = document.getElementById('smart-diff-section');
         if (diffSec) diffSec.style.display = 'none';
 
@@ -3369,6 +3512,135 @@
         return resp;
     }
 
+    function renderComparisonPanel(outcome, d) {
+        const panel = document.getElementById('baseline-comparison-panel');
+        if (!panel) return;
+
+        const badge = document.getElementById('cmp-outcome-badge');
+        const fnameEl = document.getElementById('cmp-filename');
+        const tsEl = document.getElementById('cmp-timestamp');
+        const baseBox = document.getElementById('cmp-baseline-box');
+        const currBox = document.getElementById('cmp-current-box');
+        const baseHashEl = document.getElementById('cmp-baseline-sha256');
+        const currHashEl = document.getElementById('cmp-current-sha256');
+        const baseMetaEl = document.getElementById('cmp-baseline-meta');
+        const currMetaEl = document.getElementById('cmp-current-meta');
+        const copyBaseBtn = document.getElementById('btn-copy-baseline-hash');
+        const copyCurrBtn = document.getElementById('btn-copy-current-hash');
+        const noteEl = document.getElementById('cmp-note');
+
+        const fileName = d.file_name || activeScannerFile?.name || 'Unknown File';
+        const scannedAt = d.scanned_at ? new Date(d.scanned_at).toLocaleString() : new Date().toLocaleString();
+        const baselineSha = d.baseline_sha256 || '';
+        const currentSha = d.sha256 || activeScannerSha256 || '';
+        const modeText = d.verification_mode === 'hash_manifest'
+            ? 'SHA-256 Hash Manifest'
+            : 'Server-Verified Upload';
+
+        if (fnameEl) fnameEl.textContent = fileName;
+        if (tsEl) tsEl.textContent = scannedAt;
+
+        const pillMap = {
+            UNCHANGED: ['UNCHANGED', 'cmp-unchanged'],
+            MODIFIED: ['MODIFIED', 'cmp-modified'],
+            UNVERIFIED: ['UNVERIFIED', 'cmp-unverified'],
+            BASELINED: ['BASELINED', 'cmp-baselined']
+        };
+        const [pillLabel, pillClass] = pillMap[outcome] || [outcome, 'cmp-unverified'];
+        if (badge) {
+            badge.textContent = pillLabel;
+            badge.className = 'compare-status-pill ' + pillClass;
+        }
+
+        if (baseBox) baseBox.className = 'compare-box';
+        if (currBox) currBox.className = 'compare-box';
+
+        if (baselineSha) {
+            if (baseHashEl) {
+                baseHashEl.textContent = baselineSha;
+                baseHashEl.dataset.hash = baselineSha;
+                baseHashEl.style.color = outcome === 'UNCHANGED' ? 'var(--emerald)' : 'var(--cyan)';
+            }
+            if (copyBaseBtn) copyBaseBtn.style.display = 'inline-flex';
+            const bSize = typeof d.baseline_size === 'number' ? formatBytes(d.baseline_size) : '—';
+            const bSavedAt = d.baseline_created_at
+                ? new Date(d.baseline_created_at).toLocaleString()
+                : 'Vaulted';
+            if (baseMetaEl) {
+                baseMetaEl.innerHTML = `<span>Size: ${escapeHtml(bSize)}</span><span>Saved: ${escapeHtml(bSavedAt)}</span>`;
+            }
+        } else {
+            if (baseHashEl) {
+                baseHashEl.textContent = 'No trusted baseline exists for this file';
+                baseHashEl.dataset.hash = '';
+                baseHashEl.style.color = 'var(--amber)';
+            }
+            if (copyBaseBtn) copyBaseBtn.style.display = 'none';
+            if (baseBox) baseBox.classList.add('missing');
+            if (baseMetaEl) baseMetaEl.textContent = 'Baseline Status: MISSING (Not registered)';
+        }
+
+        if (currentSha) {
+            if (currHashEl) {
+                currHashEl.textContent = currentSha;
+                currHashEl.dataset.hash = currentSha;
+                if (outcome === 'UNCHANGED') currHashEl.style.color = 'var(--emerald)';
+                else if (outcome === 'MODIFIED') currHashEl.style.color = 'var(--crimson)';
+                else currHashEl.style.color = 'var(--cyan)';
+            }
+            if (copyCurrBtn) copyCurrBtn.style.display = 'inline-flex';
+        } else {
+            if (currHashEl) {
+                currHashEl.textContent = '—';
+                currHashEl.dataset.hash = '';
+            }
+            if (copyCurrBtn) copyCurrBtn.style.display = 'none';
+        }
+
+        const cSize = typeof d.file_size === 'number'
+            ? formatBytes(d.file_size)
+            : (activeScannerFile ? formatBytes(activeScannerFile.size) : '—');
+        if (currMetaEl) {
+            currMetaEl.innerHTML = `<span>Size: ${escapeHtml(cSize)}</span><span>Mode: ${escapeHtml(modeText)}</span>`;
+        }
+
+        if (outcome === 'UNCHANGED') {
+            if (baseBox) baseBox.classList.add('match');
+            if (currBox) currBox.classList.add('match');
+            if (noteEl) {
+                noteEl.style.display = 'block';
+                noteEl.style.borderLeftColor = 'var(--emerald)';
+                noteEl.textContent = 'Cryptographic match confirmed: the current file SHA-256 matches the saved trusted baseline exactly.';
+            }
+        } else if (outcome === 'MODIFIED') {
+            if (baseBox) baseBox.classList.add('match');
+            if (currBox) currBox.classList.add('mismatch');
+            if (noteEl) {
+                noteEl.style.display = 'block';
+                noteEl.style.borderLeftColor = 'var(--crimson)';
+                noteEl.textContent = 'Hash mismatch detected: file contents differ from the saved trusted baseline. The trusted baseline was preserved and NOT overwritten.';
+            }
+        } else if (outcome === 'UNVERIFIED') {
+            if (noteEl) {
+                noteEl.style.display = 'block';
+                noteEl.style.borderLeftColor = 'var(--amber)';
+                noteEl.textContent = `No trusted baseline exists for '${fileName}'. Verification did not create or overwrite any baseline. Click "Establish / Update Baseline" to register this file first.`;
+            }
+        } else if (outcome === 'BASELINED') {
+            if (baseBox) baseBox.classList.add('match');
+            if (currBox) currBox.classList.add('match');
+            if (noteEl) {
+                noteEl.style.display = 'block';
+                noteEl.style.borderLeftColor = 'var(--cyan)';
+                noteEl.textContent = 'Trusted baseline recorded in persistent storage. Subsequent verifications will compare against this SHA-256 fingerprint.';
+            }
+        } else if (noteEl) {
+            noteEl.style.display = 'none';
+        }
+
+        panel.classList.add('visible');
+    }
+
     function renderScanOutcome(resp, actionLabel) {
         const d = resp.data || {};
         const fname = escapeHtml(d.file_name || activeScannerFile?.name || 'Unknown File');
@@ -3379,17 +3651,19 @@
         const diffSec = document.getElementById('smart-diff-section');
 
         if (resp.status === 404 || d.status === 'UNVERIFIED') {
-            showResultBox('smart-result', 'warning', '⚠️ UNVERIFIED (NO BASELINE)',
-                `<strong>${fname}</strong> — No trusted baseline exists.<br>
+            showResultBox('smart-result', 'warning', '⚠️ UNVERIFIED — NO TRUSTED BASELINE EXISTS',
+                `<strong>${fname}</strong> has no saved trusted baseline.<br>
                 <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
-                    <strong>Baseline Status:</strong> MISSING · <strong>Result:</strong> UNVERIFIED · <strong>Checked:</strong> ${escapeHtml(scannedAt)}<br>
-                    ${d.sha256 ? `<span class="mono" style="color:var(--cyan)">SHA-256: ${escapeHtml(d.sha256)}</span><br>` : ''}
-                    To register this file, click <strong>🛡️ Establish / Update Baseline</strong>.
+                    <strong>Comparison Result:</strong> UNVERIFIED · <strong>Checked:</strong> ${escapeHtml(scannedAt)}<br>
+                    Verification did not create a baseline automatically. Click <strong>🛡️ Establish / Update Baseline</strong> to register this file.
                 </div>`);
+            renderComparisonPanel('UNVERIFIED', d);
             return;
         }
 
         if (!resp.ok || d.error) {
+            const cmpPanel = document.getElementById('baseline-comparison-panel');
+            if (cmpPanel) cmpPanel.classList.remove('visible');
             showResultBox('smart-result', 'error', `❌ ${escapeHtml(actionLabel)} Error (HTTP ${resp.status})`, escapeHtml(d.error || 'Request failed.'));
             return;
         }
@@ -3399,8 +3673,8 @@
                 `<strong>${fname}</strong> baseline saved persistently.<br>
                 <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
                     <strong>Baseline Status:</strong> ${escapeHtml(d.baseline_status || 'TRUSTED')} · <strong>Mode:</strong> ${escapeHtml(modeLabel)} · <strong>Timestamp:</strong> ${escapeHtml(scannedAt)}
-                </div>
-                <div class="mono" style="font-size:12px;color:var(--cyan);margin-top:4px;word-break:break-all;">SHA-256: ${escapeHtml(d.sha256)}</div>`);
+                </div>`);
+            renderComparisonPanel('BASELINED', d);
             fetchStats();
             loadFiles();
             populateQuickVerifyDropdown();
@@ -3413,8 +3687,8 @@
                 `<strong>${fname}</strong> cryptographic baseline stored persistently.<br>
                 <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
                     <strong>Baseline Status:</strong> TRUSTED · <strong>Mode:</strong> ${escapeHtml(modeLabel)} · <strong>Timestamp:</strong> ${escapeHtml(scannedAt)}
-                </div>
-                <div class="mono" style="font-size:12px;color:var(--cyan);margin-top:4px;word-break:break-all;">SHA-256: ${escapeHtml(d.sha256)}</div>`);
+                </div>`);
+            renderComparisonPanel('BASELINED', d);
             fetchStats();
             loadFiles();
             populateQuickVerifyDropdown();
@@ -3423,11 +3697,11 @@
 
         if (d.status === 'CLEAN' || d.status === 'UNCHANGED') {
             showResultBox('smart-result', 'success', '✅ UNCHANGED (INTEGRITY VERIFIED)',
-                `<strong>${fname}</strong> — SHA-256 hash matches trusted baseline exactly. Baseline preserved.<br>
+                `<strong>${fname}</strong> — Current file SHA-256 matches the saved trusted baseline.<br>
                 <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
-                    <strong>Baseline Status:</strong> TRUSTED · <strong>Mode:</strong> ${escapeHtml(modeLabel)} · <strong>Timestamp:</strong> ${escapeHtml(scannedAt)}
-                </div>
-                <div class="mono" style="font-size:12px;color:var(--emerald);margin-top:4px;word-break:break-all;">SHA-256: ${escapeHtml(d.sha256)}</div>`);
+                    <strong>Comparison Result:</strong> UNCHANGED · <strong>Mode:</strong> ${escapeHtml(modeLabel)} · <strong>Timestamp:</strong> ${escapeHtml(scannedAt)}
+                </div>`);
+            renderComparisonPanel('UNCHANGED', d);
             fetchStats();
             loadFiles();
             return;
@@ -3438,10 +3712,9 @@
                 `<strong>${fname}</strong> — ${escapeHtml(d.diff_summary || 'Cryptographic SHA-256 mismatch')}<br>
                 Risk: <strong style="color:var(--crimson)">${escapeHtml(d.risk_level)} (${d.risk_score}/100)</strong> · <strong>Baseline Preserved:</strong> Yes (not overwritten)<br>
                 <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
-                    <strong>Mode:</strong> ${escapeHtml(modeLabel)} · <strong>Timestamp:</strong> ${escapeHtml(scannedAt)}<br>
-                    ${d.baseline_sha256 ? `<span class="mono">Baseline SHA-256: ${escapeHtml(d.baseline_sha256)}</span><br>` : ''}
-                    ${d.sha256 ? `<span class="mono" style="color:var(--crimson)">Current SHA-256:  ${escapeHtml(d.sha256)}</span>` : ''}
+                    <strong>Comparison Result:</strong> MODIFIED · <strong>Mode:</strong> ${escapeHtml(modeLabel)} · <strong>Timestamp:</strong> ${escapeHtml(scannedAt)}
                 </div>`);
+            renderComparisonPanel('MODIFIED', d);
 
             if (diffSec) {
                 diffSec.style.display = 'block';
@@ -3578,6 +3851,8 @@
         if (preview) preview.classList.remove('visible');
         const resBox = document.getElementById('smart-result');
         if (resBox) resBox.classList.remove('visible');
+        const cmpPanel = document.getElementById('baseline-comparison-panel');
+        if (cmpPanel) cmpPanel.classList.remove('visible');
         const diffSec = document.getElementById('smart-diff-section');
         if (diffSec) diffSec.style.display = 'none';
         const scanBtn = document.getElementById('btn-smart-scan-now');
@@ -3832,8 +4107,7 @@
             if (smartInput) {
                 try { smartInput.files = e.dataTransfer.files; } catch(_) {}
             }
-            const ok = await setSmartFile(file);
-            if (ok) await triggerSmartScan();
+            await setSmartFile(file);
         } else if (mode === 'baseline') {
             const bi = document.getElementById('baseline-file-input');
             if (bi) bi.files = e.dataTransfer.files;
